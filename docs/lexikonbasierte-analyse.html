@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.38">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Lexikonbasierte Analyse – Begleitung in R</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./grafiken.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-6a85eee24a8917aa54068f8feecfb4f1.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="site_libs/quarto-contrib/live-runtime/live-runtime.js" type="module"></script>
+<link href="site_libs/quarto-contrib/live-runtime/live-runtime.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "Keine Treffer",
+    "search-matching-documents-text": "Treffer",
+    "search-copy-link-title": "Link in die Suche kopieren",
+    "search-hide-matches-text": "Zusätzliche Treffer verbergen",
+    "search-more-match-text": "weitere Treffer in diesem Dokument",
+    "search-more-matches-text": "weitere Treffer in diesem Dokument",
+    "search-clear-button-title": "Zurücksetzen",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Abbrechen",
+    "search-submit-button-title": "Abschicken",
+    "search-label": "Suchen"
+  }
+}</script>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #00008B;
+      }
+</style>
+<script type="module" src="site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-sidebar docked quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Seitenleiste umschalten" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./lexikonbasierte-analyse.html">Lexikonbasierte Analyse</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Seitenleiste umschalten" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Suchen" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Lexikonbasierte Analyse</h1>
+                      </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Begleitung in R</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Suchen"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Start &amp; Grundlagen R</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./daten-filtern.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Daten filtern</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./texte-filtern.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Texte filtern</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./deskriptive-statistik.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Einfache deskriptive Statistik</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./grafiken.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Einfache grafische Darstellungen</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./lexikonbasierte-analyse.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Lexikonbasierte Analyse</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Auf dieser Seite</h2>
+   
+  <ul>
+  <li><a href="#vorbereitung" id="toc-vorbereitung" class="nav-link active" data-scroll-target="#vorbereitung">Vorbereitung</a></li>
+  <li><a href="#existierende-lexika-nutzen" id="toc-existierende-lexika-nutzen" class="nav-link" data-scroll-target="#existierende-lexika-nutzen">Existierende Lexika nutzen</a>
+  <ul class="collapse">
+  <li><a href="#sentiws-herunterladen-und-einlesen" id="toc-sentiws-herunterladen-und-einlesen" class="nav-link" data-scroll-target="#sentiws-herunterladen-und-einlesen">SentiWS herunterladen und einlesen</a></li>
+  <li><a href="#das-lexikon-anwenden" id="toc-das-lexikon-anwenden" class="nav-link" data-scroll-target="#das-lexikon-anwenden">Das Lexikon anwenden</a></li>
+  </ul></li>
+  <li><a href="#treffer-prüfen" id="toc-treffer-prüfen" class="nav-link" data-scroll-target="#treffer-prüfen">Treffer prüfen</a></li>
+  <li><a href="#eine-entscheidungsregel-festlegen" id="toc-eine-entscheidungsregel-festlegen" class="nav-link" data-scroll-target="#eine-entscheidungsregel-festlegen">Eine Entscheidungsregel festlegen</a></li>
+  <li><a href="#gewichtete-lexika" id="toc-gewichtete-lexika" class="nav-link" data-scroll-target="#gewichtete-lexika">Gewichtete Lexika</a></li>
+  <li><a href="#eigenes-lexikon-erstellen" id="toc-eigenes-lexikon-erstellen" class="nav-link" data-scroll-target="#eigenes-lexikon-erstellen">Eigenes Lexikon erstellen</a>
+  <ul class="collapse">
+  <li><a href="#was-passiert-mit-einer-kürzeren-liste" id="toc-was-passiert-mit-einer-kürzeren-liste" class="nav-link" data-scroll-target="#was-passiert-mit-einer-kürzeren-liste">Was passiert mit einer kürzeren Liste?</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<p><strong>08. Dezember 2026</strong></p>
+<p>In den nächsten drei Sitzungen werden vier verschiedene Verfahren für die automatisierte Inhaltsanalyse vorgestellt. Begonnen wird in dieser Sitzung mit der lexikonbasierten Analyse.</p>
+<p>Das Grundprinzip der lexikonbasierten Analyse ist einfach: Wir nehmen an, dass wir basierend auf den Wörtern in einem Text auf eine abstraktere Bedeutungsebene rückschliessen können. Die Bedeutungsebene ist unser Konstrukt, z.B. Emotionalität oder Sentiment. Nun müssen wir, theoretisch fundiert, eine Liste erstellen oder eine existierende Liste nutzen, die regelt, welche Wörter für welches Konstrukt stehen. Beispielsweise würden Wörter wie “hassen” oder “Wut” vermutlich Indiz für ein negatives Sentiment des Textes sein. Hat man eine Wortliste (auch Lexikon oder Diktionär) erstellt, wendet man sie auf seine Texte an. Dabei wird letztlich schlicht gezählt, wie oft die definierten Wörter vorkommen. Final legt man fest, welche Regel nun genau gilt, um einen Text einem Konstrukt zuzuordnen. Reicht es bspw., wenn ein Wort aus der Liste in einem Text einmal vorkommt, oder sagen wir, dass wir mindestens fünf Treffer pro Text haben wollen, bevor wir festlegen, dass ein bestimmtes Konstrukt in dem Text repräsentiert ist? Das muss theoretisch und konzeptionell begründet werden. Damit ist die formale Analyse beendet und wir müssen am Ende noch prüfen, ob die Messung valide ist, also dem entspricht, was wir tatsächlich, theoretisch messen wollen.</p>
+<p>Lexikonbasierte Anwendungen haben einige Vorteile. So sind sie beispielsweise sehr transparent und weil sie rein deterministisch erfolgen, sind sie auch immer perfekt reliabel. Allerdings ist die Validität oft gering, weil Wörter doppeldeutig sein können, Negationen existieren, Ironie nicht erkannt werden kann, etc. Schauen Sie hierfür bitte nochmal in die Folien der entsprechenden Sitzung, darin wird diese sehr wichtige Thematik ausführlicher besprochen.</p>
+<p>Wir arbeiten in diesem Tutorial erneut mit dem Beispieldatensatz, den Sie schon kennen. Zusätzlich laden wir ein deutschsprachiges Lexikon herunter. Nutzen Sie aber gerne direkt auch Ihre eigenen Texte. Stärker als in der Vergangenheit können hier allerdings Probleme auftreten. Beispielsweise ist der Beispieldatensatz deutschsprachig; das ist nicht bei all Ihren Texten der Fall und erfordert teils Anpassungen.</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Wichtig
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Die Pakete für dieses Kapitel laufen nicht im Browser. Die Codeblöcke sind deshalb nicht interaktiv, die Ergebnisse sehen Sie aber jeweils direkt darunter. Bitte führen Sie den Code in RStudio aus.</p>
+</div>
+</div>
+<section id="vorbereitung" class="level2">
+<h2 class="anchored" data-anchor-id="vorbereitung">Vorbereitung</h2>
+<p>Für dieses Kapitel brauchen wir die Pakete <code>quanteda</code> (für die Arbeit mit Texten) und <code>tidycomm</code> (für die Auswertung). Beide kennen Sie bereits. Lesen Sie ausserdem den <a href="./index.html#beispieldaten">Beispieldatensatz</a> wie gewohnt ein.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">"quanteda"</span>, <span class="st">"tidycomm"</span>)) <span class="co"># nur beim ersten Mal nötig</span></span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(quanteda)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: Paket 'quanteda' wurde unter R Version 4.6.2 erstellt</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidycomm)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Wie im Kapitel zu den Wortwolken zerlegen wir die Texte zunächst in einzelne Wörter (Tokens) und speichern sie in einer Document-Feature-Matrix (DFM). Satzzeichen entfernen wir dabei direkt:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>text_tokens <span class="ot">&lt;-</span> <span class="fu">tokens</span>(data<span class="sc">$</span>text, <span class="at">remove_punct =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>text_matrix <span class="ot">&lt;-</span> <span class="fu">dfm</span>(text_tokens)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>text_matrix</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>dfm of 15 documents x 2,816 features (11,319 occurrences, 85.97% sparsity).
+       features
+docs    der frühere us-präsident donald trump hat die vorwahl zur
+  text1  11       1            1      1     5   4  12       2   1
+  text2  18       0            1      1    10   4  11       2   1
+  text3  32       0            0      3    13   5  26       3   2
+  text4  12       1            0      2    10   3  14       0   1
+  text5  27       0            0      2    29   8  30       0   1
+  text6  15       0            1      1     7   1  11       0   1
+       features
+docs    präsidentschaftskandidatur
+  text1                          1
+  text2                          0
+  text3                          1
+  text4                          0
+  text5                          0
+  text6                          0
+[ reached max_ndoc ... 9 more documents, reached max_nfeat ... 2,806 more
+features ]</code></pre>
+</div>
+</div>
+<p>Vielleicht fällt Ihnen auf, dass in der DFM alle Wörter kleingeschrieben sind. Das macht <code>dfm()</code> automatisch, und es ist bei der Arbeit mit Textdaten auch üblich, da “Krise” am Satzanfang und “krise” sonst als zwei verschiedene Wörter gezählt würden.</p>
+</section>
+<section id="existierende-lexika-nutzen" class="level2">
+<h2 class="anchored" data-anchor-id="existierende-lexika-nutzen">Existierende Lexika nutzen</h2>
+<p>Oben haben wir schon gesehen, dass in dem Paket <code>quanteda</code> bereits Listen von sogenannten “Stopwords” inkludiert sind, also Wörter, die in aller Regel keine inhaltliche Bedeutung für einen Text haben. Genauso sind in <code>quanteda</code> auch bereits ein paar inhaltliche Listen integriert; namentlich das Lexicoder Sentiment Dictionary (LSD). Schauen wir uns das mal an.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>data_dictionary_LSD2015</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Dictionary object with 4 key entries.
+- [negative]:
+  - a lie, abandon*, abas*, abattoir*, abdicat*, aberra*, abhor*, abject*,
+    abnormal*, abolish*, abominab*, abominat*, abrasiv*, absent*, abstrus*,
+    absurd*, abus*, accident*, accost*, accursed* [ ... and 2,838 more ]
+- [positive]:
+  - ability*, abound*, absolv*, absorbent*, absorption*, abundanc*, abundant*,
+    acced*, accentuat*, accept*, accessib*, acclaim*, acclamation*, accolad*,
+    accommodat*, accomplish*, accord, accordan*, accorded*, accords [ ... and
+    1,689 more ]
+- [neg_positive]:
+  - best not, better not, no damag*, no no, not ability*, not able, not abound*,
+    not absolv*, not absorbent*, not absorption*, not abundanc*, not abundant*,
+    not acced*, not accentuat*, not accept*, not accessib*, not acclaim*, not
+    acclamation*, not accolad*, not accommodat* [ ... and 1,701 more ]
+- [neg_negative]:
+  - not a lie, not abandon*, not abas*, not abattoir*, not abdicat*, not
+    aberra*, not abhor*, not abject*, not abnormal*, not abolish*, not
+    abominab*, not abominat*, not abrasiv*, not absent*, not abstrus*, not
+    absurd*, not abus*, not accident*, not accost*, not accursed* [ ... and
+    2,840 more ]</code></pre>
+</div>
+</div>
+<p>Wir sehen, dass LSD tatsächlich sogar vier Listen enthält, mit jeweils mehreren tausend englischen Wörtern, die entweder negativ oder positiv sind oder der jeweiligen Negation entsprechen. Es fällt auf, dass einige Wörter ein * am Ende enthalten. Dies zeigt an, dass nur der Wortstamm in der Liste enthalten ist, aber alle weiteren Zeichen nach dem Stamm dann auch diesem Wort entsprechen. Das ist wichtig, da sehr viele Wörter eine Flexion, also eine grammatikalische Veränderung der Grundform erhalten, uns diese Flexion aber in vielen Fällen nicht interessiert. Diese Nuancen sind in der Grammatik relevant und um die Nuancen von Sprache zu verstehen, für eine Inhaltsanalyse aber oft nicht bedeutend.</p>
+<p>Zum Beispiel würde <em>„abolish*“</em> sowohl <em>„abolish“</em>, <em>„abolishing“</em> als auch <em>„abolishment“</em> erfassen. Dies ist sehr praktisch, da man dafür nicht jede Wortform einzeln in ein Lexikon aufnehmen muss. Die Logik kennen Sie bereits aus dem Kapitel <a href="./texte-filtern.html">Texte filtern</a>: Ein Lexikon-Eintrag ohne * findet nur genau dieses Wort, das * hebt die Wortgrenze am Ende auf, genau wie in einer Suchmaske.</p>
+<p>Wichtig ist, dass das verwendete Lexikon und die zu analysierenden Texte derselben Logik folgen. Lexikonbasierte Analysen setzen voraus, dass die Wörter in Lexikon und Text in einer kompatiblen Form vorliegen. Wenn die Wörter eines Lexikons z.B. auf ihre Grundform zurückgeführt wurden, müssen das auch die Texte sein.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Hinweis</span>Für Fortgeschrittene: Stemming und Lemmatisierung
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Neben Wildcards gibt es zwei weitere Möglichkeiten, unterschiedliche Wortformen zusammenzufassen.</p>
+<p><strong>Stemming:</strong> Wörter werden mithilfe einfacher Regeln auf einen Wortstamm reduziert, indem typische Endungen entfernt werden. Dieser Wortstamm ist häufig keine linguistisch korrekte Wortform, erfüllt aber den Zweck, verschiedene Flexions- und Ableitungsformen automatisch zusammenzuführen. Für Inhaltsanalysen ist diese Reduktion oft sinnvoll, da unterschiedliche Flexionsformen häufig dasselbe inhaltliche Signal tragen (z.B. negatives Sentiment). Ob ein Ereignis in der Vergangenheit oder Gegenwart beschrieben wird, ist dann weniger relevant als die Bewertung selbst. In quanteda geht das mit <code>tokens_wordstem()</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>beispiel <span class="ot">&lt;-</span> <span class="fu">tokens</span>(<span class="st">"bedrohlich Bedrohung bedrohte bedrohen Demokratie demokratisch demokratisieren Recht rechts rechtlich"</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>beispiel <span class="ot">&lt;-</span> <span class="fu">tokens_tolower</span>(beispiel)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">tokens_wordstem</span>(beispiel, <span class="at">language =</span> <span class="st">"german"</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>tokens of 1 document (10 tokens, 7 types).
+text1 :
+ [1] "bedroh"      "bedroh"      "bedroht"     "bedroh"      "demokrati"  
+ [6] "demokrat"    "demokratisi" "recht"       "recht"       "rechtlich"  </code></pre>
+</div>
+</div>
+<p>Der Vorteil des Stemmings liegt in seiner Einfachheit und Geschwindigkeit. Das Beispiel zeigt aber auch die Nachteile: Die vier Formen von “bedrohen” werden nicht alle auf denselben Stamm gekürzt (“bedroh” und “bedroht”). Bei “Demokratie”, “demokratisch” und “demokratisieren” entstehen drei verschiedene Stämme, obwohl man sie vielleicht zusammenfassen möchte. Und “Recht” und “rechts” fallen zusammen, obwohl sie inhaltlich nichts miteinander zu tun haben. Stemming maximiert also teils die Treffer, aber nicht unbedingt die Präzision.</p>
+<p><strong>Lemmatisierung:</strong> Hierbei werden Wörter auf ihre sprachlich korrekte Grundform (Lemma) zurückgeführt. Im Gegensatz zum Stemming berücksichtigt die Lemmatisierung grammatische Informationen wie Wortart, Zeitform oder Numerus. Die verschiedenen Formen lief, laufe, läuft, gelaufen, usw. würden alle auf “laufen” reduziert. Die Ergebnisse sind linguistisch korrekt und besser interpretierbar. Gleichzeitig ist die Lemmatisierung methodisch aufwendiger, da sie Sprachmodelle mit umfangreichem grammatikalischem Wissen erfordert (in R z.B. über die Pakete <code>udpipe</code> oder <code>spacyr</code>).</p>
+</div>
+</div>
+</div>
+<p>Logischerweise gilt die Kompatibilität auch für die Sprache. LSD enthält nur englische Wörter. Das hilft uns also gar nichts, wenn wir nur deutsche Texte haben, wie in unseren Testdaten. Was passiert, wenn wir es trotzdem versuchen, schauen wir uns kurz an:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>lsd_ergebnis <span class="ot">&lt;-</span> <span class="fu">dfm_lookup</span>(text_matrix, <span class="at">dictionary =</span> data_dictionary_LSD2015[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>])</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>lsd_ergebnis</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>dfm of 15 documents x 2 features (564 occurrences, 0.00% sparsity).
+       features
+docs    negative positive
+  text1       15        8
+  text2       15        5
+  text3       28       22
+  text4       18        5
+  text5       46       15
+  text6       13        2
+[ reached max_ndoc ... 9 more documents ]</code></pre>
+</div>
+</div>
+<p>Wir bekommen sowohl für die positive als auch für die negative Liste jeweils Treffer. Wie kann das sein? Welche Wörter gefunden wurden, zeigt uns <code>topfeatures()</code>. Dafür behalten wir mit <code>dfm_select()</code> nur die Wörter aus unserer DFM, die auch im Lexikon stehen, und lassen uns die häufigsten davon anzeigen:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>lsd_treffer <span class="ot">&lt;-</span> <span class="fu">dfm_select</span>(text_matrix, <span class="at">pattern =</span> data_dictionary_LSD2015[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>])</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">topfeatures</span>(lsd_treffer, <span class="dv">10</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>        die       super    carolina         war        dies         lag 
+        354          58          25          20          10           5 
+    problem   favoriten      fallen chaotischen 
+          5           3           3           3 </code></pre>
+</div>
+</div>
+<p>Das Ergebnis ist eindeutig: Der mit Abstand häufigste “negative” Treffer ist der deutsche Artikel “die”, der im Englischen “sterben” bedeutet. Ähnlich ist es bei “war” (englisch: Krieg) und “dies” (englisch: stirbt). Es gibt also Wörter, die in beiden Sprachen existieren, aber ganz unterschiedliche Bedeutungen haben (Stichwort <em>False Friends</em>). Und auch die Wildcards können Probleme machen: “carolina” (aus “South Carolina”) wird als positiv gezählt, weil das Lexikon den Eintrag “carol*” (englisch für Weihnachtslied) enthält. Die Ergebnisse dieser Analyse sind also nicht glaubhaft und haben eine äusserst geringe Validität. <strong>Nur weil wir ein Ergebnis haben, ist es nicht automatisch richtig oder das Verfahren korrekt durchgeführt.</strong></p>
+<p>Wir verwenden daher ein anderes, ein deutschsprachiges Lexikon: SentiWS.</p>
+<section id="sentiws-herunterladen-und-einlesen" class="level3">
+<h3 class="anchored" data-anchor-id="sentiws-herunterladen-und-einlesen">SentiWS herunterladen und einlesen</h3>
+<p>Dafür laden wir zunächst hier <a href="https://wortschatz.uni-leipzig.de/de/download/" class="uri">https://wortschatz.uni-leipzig.de/de/download/</a> SentiWS in der Version v2.0 herunter. Wir erhalten eine zip-Datei mit drei .txt-Dateien. Für dieses Tutorial brauchen wir nur die Datei mit den negativen Wörtern, <code>SentiWS_v2.0_Negative.txt</code>. Entpacken Sie die zip-Datei und speichern Sie die Datei am besten im selben Ordner wie Ihre Daten.</p>
+<p>Bevor wir die Datei einlesen, sollten wir sie uns kurz in einem Texteditor anschauen, damit wir wissen, wie die Daten vorliegen und unseren Einlese-Befehl richtig strukturieren können. Jede Zeile enthält drei Angaben, die durch Tabulatoren getrennt sind (daher <code>sep = "\t"</code>). Eine Überschriftenzeile gibt es nicht (daher <code>header = FALSE</code>), deshalb geben wir den drei Spalten mit <code>col.names</code> selbst Namen:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>neg <span class="ot">&lt;-</span> <span class="fu">read.table</span>(<span class="st">"C:/Users/Name/Documents/Studium/WS26/HypeHorror/data/SentiWS_v2.0_Negative.txt"</span>,</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>                  <span class="at">sep =</span> <span class="st">"</span><span class="sc">\t</span><span class="st">"</span>,</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>                  <span class="at">header =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>                  <span class="at">encoding =</span> <span class="st">"UTF-8"</span>,</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>                  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"wort"</span>, <span class="st">"gewicht"</span>, <span class="st">"formen"</span>))</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Wie immer schauen wir uns das Ergebnis zunächst einmal an, auch um zu prüfen, ob alles geklappt hat.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(neg, <span class="dv">20</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>              wort gewicht                                         formen
+1         Abbau|NN -0.0580         Abbaus,Abbaues,Abbauen,Abbaue,Abbauten
+2       Abbruch|NN -0.0048 Abbruches,Abbrüche,Abbruchs,Abbrüchen,Abbruche
+3     Abdankung|NN -0.0048                                    Abdankungen
+4    Abdämpfung|NN -0.0048                                   Abdämpfungen
+5        Abfall|NN -0.0048      Abfalles,Abfälle,Abfalls,Abfällen,Abfalle
+6        Abfuhr|NN -0.3367                                       Abfuhren
+7       Abgrund|NN -0.3465 Abgründe,Abgrunde,Abgrundes,Abgrunds,Abgründen
+8  Abhängigkeit|NN -0.3653                                 Abhängigkeiten
+9     Ablehnung|NN -0.5118                                    Ablehnungen
+10    Ablenkung|NN -0.0435                                    Ablenkungen
+11      Abnahme|NN -0.0048                                       Abnahmen
+12    Abneigung|NN -0.0048                                    Abneigungen
+13    Abnutzung|NN -0.0048                                    Abnutzungen
+14       Abriss|NN -0.0048                      Abrisse,Abrissen,Abrisses
+15     Abrutsch|NN -0.0048      Abrutschen,Abrutsche,Abrutsches,Abrutschs
+16  Abschaffung|NN -0.0580                                  Abschaffungen
+17 Abschreckung|NN -0.0048                                 Abschreckungen
+18 Abschreibung|NN -0.3345                                 Abschreibungen
+19      Abschuß|NN -0.0048                Abschüsse,Abschusses,Abschüssen
+20     Abschuss|NN -0.0048      Abschüsse,Abschusse,Abschusses,Abschüssen</code></pre>
+</div>
+</div>
+<p>Die Spalte “wort” enthält die Grundform des Wortes, nach einem <code>|</code> gefolgt von einem Kürzel für die Wortart (NN = Nomen, ADJX = Adjektiv, VVINF = Verb, ADV = Adverb). Die Spalte “gewicht” gibt an, wie stark negativ das Wort ist, dazu weiter unten mehr. Und die Spalte “formen” enthält die Flexionsformen des Wortes, durch Kommas getrennt. Insgesamt sind es 1.827 Grundformen.</p>
+<p>Die Form ist noch etwas ungünstig. Um mit den Daten arbeiten zu können, müssen wir sie ein wenig umformen.</p>
+<p><strong>Wichtig:</strong> Solche Umformungen sind häufig notwendig und teils aufwendig. Sie gehören nicht strikt zur Inhaltsanalyse, sind aber Bestandteil quasi jeder Arbeit mit Daten. Wenn Sie ein anderes existierendes Lexikon verwenden, sind sehr wahrscheinlich andere Anpassungen notwendig! Je nachdem ist hier ein wenig Arbeit notwendig.</p>
+<p>Was uns interessiert, sind die Wörter selbst: die Grundformen und die Flexionsformen. Diese bringen wir in drei Schritten in eine einfache Liste:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>neg <span class="ot">&lt;-</span> <span class="fu">mutate</span>(neg, <span class="at">wort =</span> <span class="fu">str_remove</span>(wort, <span class="st">"</span><span class="sc">\\</span><span class="st">|.*"</span>)) <span class="co"># Wortart-Kürzel entfernen: aus "Abbau|NN" wird "Abbau"</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>formen <span class="ot">&lt;-</span> <span class="fu">unlist</span>(<span class="fu">str_split</span>(neg<span class="sc">$</span>formen, <span class="st">","</span>))         <span class="co"># Flexionsformen am Komma trennen</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>neg_words <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(<span class="fu">c</span>(neg<span class="sc">$</span>wort, formen), <span class="st">""</span>)        <span class="co"># Grundformen und Flexionen zusammenführen</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(neg_words)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 17932</code></pre>
+</div>
+</div>
+<p>Im ersten Schritt entfernt <code>str_remove()</code> alles ab dem <code>|</code> (das Muster <code>"\\|.*"</code> bedeutet: ein <code>|</code> und alles, was danach kommt). Im zweiten Schritt trennt <code>str_split()</code> die Flexionsformen an den Kommas auf und <code>unlist()</code> macht daraus eine einfache Liste. Im dritten Schritt fügt <code>c()</code> Grundformen und Flexionsformen zusammen. <code>setdiff()</code> sorgt dabei dafür, dass jedes Wort nur einmal vorkommt und leere Einträge entfernt werden. Leere Einträge entstehen bei Wörtern, die keine Flexionsformen haben. Würden wir sie nicht entfernen, gäbe es im nächsten Schritt eine Fehlermeldung.</p>
+<p>Jetzt haben wir eine lange Liste mit 17.932 Wörtern, die als negativ markiert sind. Diese Liste können wir nun auf unsere Texte anwenden und analysieren, wie negativ unsere Texte sind.</p>
+<p><strong>Hinweis:</strong> Hier arbeiten wir mit keiner Form der Reduzierung der Wörter (weder Wildcards noch Stemming), sondern haben für die Grundformen allerlei Flexionen explizit mit aufgelistet. Deswegen wurde die Liste bei “nur” 1.827 Grundformen auch so lang.</p>
+</section>
+<section id="das-lexikon-anwenden" class="level3">
+<h3 class="anchored" data-anchor-id="das-lexikon-anwenden">Das Lexikon anwenden</h3>
+<p>Zunächst machen wir aus unserer Wortliste mit <code>dictionary(list())</code> ein Lexikon im quanteda-Format. Dann führen wir die eigentliche Inhaltsanalyse mit <code>dfm_lookup()</code> durch und lassen uns das Ergebnis anzeigen:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>sentiws_lexikon <span class="ot">&lt;-</span> <span class="fu">dictionary</span>(<span class="fu">list</span>(<span class="at">negativ =</span> neg_words))</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>ergebnis <span class="ot">&lt;-</span> <span class="fu">dfm_lookup</span>(text_matrix, <span class="at">dictionary =</span> sentiws_lexikon)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>ergebnis</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>dfm of 15 documents x 1 feature (313 occurrences, 0.00% sparsity).
+       features
+docs    negativ
+  text1       8
+  text2       8
+  text3      12
+  text4      10
+  text5      30
+  text6      13
+[ reached max_ndoc ... 9 more documents ]</code></pre>
+</div>
+</div>
+<p>So schnell kann es gehen. Wieder nur zwei Zeilen Code und wir sehen, wie viele der Wörter aus unserer “negativ”-Liste in den jeweiligen Texten gefunden wurden. Das ist schon mal ein erster Erfolg.</p>
+<p>Wenn wir mit dem Ergebnis nun weiterarbeiten, fällt auf, dass die Texte unterschiedlich lang sind, und es ist erwartbar, dass längere Texte im Durchschnitt auch mehr negative Wörter enthalten. Wir sollten daher auf die Textlänge normieren. Das geht mit <code>dfm_weight(scheme = "prop")</code>: Statt der absoluten Anzahl steht dann für jedes Wort sein Anteil an allen Wörtern des Textes in der DFM. Wenden wir das Lexikon auf diese DFM an, erhalten wir den Anteil der negativen Wörter an allen Wörtern eines Textes:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>text_anteile <span class="ot">&lt;-</span> <span class="fu">dfm_weight</span>(text_matrix, <span class="at">scheme =</span> <span class="st">"prop"</span>)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>ergebnis_rel <span class="ot">&lt;-</span> <span class="fu">dfm_lookup</span>(text_anteile, <span class="at">dictionary =</span> sentiws_lexikon)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Um mit den Ergebnissen arbeiten zu können, fügen wir sie unserem Datensatz hinzu. Dafür wandeln wir das Ergebnis mit <code>convert()</code> zunächst in eine normale Tabelle um und übernehmen die Spalte dann mit <code>mutate()</code> in <code>data</code>. Durch das <code>* 100</code> erhalten wir Prozentwerte, die etwas leichter zu lesen sind:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>ergebnis_df <span class="ot">&lt;-</span> <span class="fu">convert</span>(ergebnis_rel, <span class="at">to =</span> <span class="st">"data.frame"</span>)</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">mutate</span>(data, <span class="at">negativ_sentiws =</span> ergebnis_df<span class="sc">$</span>negativ <span class="sc">*</span> <span class="dv">100</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Um tatsächliche Erkenntnis zu erzeugen, wenden wir ein Verfahren der deskriptiven Statistik an, das wir schon kennen:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>data <span class="sc">%&gt;%</span> <span class="fu">group_by</span>(outlet) <span class="sc">%&gt;%</span> <span class="fu">describe</span>(negativ_sentiws)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 16
+# Groups:   outlet [4]
+  outlet Variable      N Missing     M    SD   Min   Q25   Mdn   Q75   Max Range
+* &lt;chr&gt;  &lt;chr&gt;     &lt;int&gt;   &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 handel negativ_…     3       0  2.22 0.711  1.40  2.01  2.63  2.63  2.64 1.24 
+2 spon   negativ_…     5       0  2.02 0.621  1.21  1.67  2.09  2.26  2.86 1.65 
+3 tages  negativ_…     3       0  4.09 0.338  3.75  3.92  4.08  4.25  4.43 0.677
+4 zon    negativ_…     4       0  2.88 0.705  2.19  2.59  2.72  3.01  3.86 1.67 
+# ℹ 4 more variables: CI_95_LL &lt;dbl&gt;, CI_95_UL &lt;dbl&gt;, Skewness &lt;dbl&gt;,
+#   Kurtosis &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<p>Im Mittel sind zwischen 2 und knapp 3 % der Wörter in den Texten vom Handelsblatt, Spiegel Online und Zeit Online negativ. Lediglich die Texte der Tagesschau bilden eine gewisse Ausnahme und sind mit gut 4 % im Mittel ein gutes Stück negativer. Hier würde man nun noch einen statistischen Test durchführen, um zu prüfen, ob diese Intuition auch statistisch haltbar ist. Da unser Testdatensatz allerdings sehr klein ist, macht das in dem Fall keinen Sinn.</p>
+</section>
+</section>
+<section id="treffer-prüfen" class="level2">
+<h2 class="anchored" data-anchor-id="treffer-prüfen">Treffer prüfen</h2>
+<p>In einem realen Projekt sollte man sich die Ergebnisse nun noch im Detail anschauen und die Validität prüfen. Ein erster, sehr hilfreicher Schritt ist, sich anzuschauen, <em>welche</em> Wörter eigentlich gezählt wurden. Das geht genau wie oben beim englischen Lexikon:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>sentiws_treffer <span class="ot">&lt;-</span> <span class="fu">dfm_select</span>(text_matrix, <span class="at">pattern =</span> sentiws_lexikon)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="fu">topfeatures</span>(sentiws_treffer, <span class="dv">20</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>         ende         knapp      aufgeben           alt    konkurrenz 
+           13             6             6             6             5 
+      problem        kritik         kampf        schwer         alter 
+            5             5             5             5             5 
+     probleme      anklagen    niederlage      schlagen       kleinen 
+            4             4             4             4             3 
+       verlor        fallen herausfordern   chaotischen         rache 
+            3             3             3             3             3 </code></pre>
+</div>
+</div>
+<p>Der häufigste “negative” Treffer ist das Wort “ende”. Ist das plausibel? Um das zu beurteilen, müssen wir uns anschauen, in welchem Zusammenhang das Wort in unseren Texten vorkommt. Dafür gibt es in quanteda den Befehl <code>kwic()</code> (keywords in context). Er zeigt jede Fundstelle eines Wortes zusammen mit den umliegenden Wörtern an, <code>window = 5</code> legt fest, wie viele Wörter links und rechts angezeigt werden:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kwic</span>(text_tokens, <span class="at">pattern =</span> <span class="st">"ende"</span>, <span class="at">window =</span> <span class="dv">5</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Keyword-in-context with 13 matches.
+                                                                     
+   [text2, 423]           der Präsidentenwahl im November am | Ende |
+   [text3, 383]      Amerikanisch-Samoa wählen am Freitag Am | Ende |
+  [text5, 1143]                  die Wahl zu registrieren Am | Ende |
+   [text6, 364]           das höchste Staatsamt auszuüben Am | Ende |
+    [text7, 84] Achtungserfolg Dieser Dienstag markierte das | Ende |
+   [text9, 908]              sehr wird dieser Unterschied am | Ende |
+ [text10, 1015]     am schnellsten wachsende Wählergruppe Am | Ende |
+  [text11, 647]           einst Gouverneurin war hatte Trump | Ende |
+  [text11, 656]         Abstand gesiegt Super Tuesday könnte | Ende |
+  [text11, 793]                     alles darauf hin dass am | Ende |
+   [text14, 34]          aussichtslos hinter Trump zurück Am | Ende |
+  [text14, 227]                       und sie könnten ihn am | Ende |
+  [text14, 494]  mussten Kochs Lobbygruppe allerdings teilte | Ende |
+                                          
+ für Trump stimmen werden falls           
+ läuft es darauf hinaus dass              
+ votierten 81 Millionen Menschen für      
+ einer möglichen zweiten Amtszeit wäre    
+ des Vorwahlkampfs Mit dem Mittwoch       
+ ins Gewicht fallen für Millionen         
+ gehe es um turnout turnout               
+ Februar mit großem Abstand gesiegt       
+ für Haley bringen Unterstützer des       
+ erneut Biden und Trump gegeneinander     
+ des Super Tuesday kommt sie              
+ doch die Kandidatur kosten Zwar          
+ Februar nach Haleys deutlicher Niederlage</code></pre>
+</div>
+</div>
+<p>Hier wird schnell klar: “Ende” wird in unseren Texten meist ganz neutral verwendet (“am Ende”, “Ende des Vorwahlkampfs”). Als Indikator für Negativität taugt es hier kaum. Genauso lohnt sich ein Blick auf Wörter wie “knapp”, “alt” oder “Konkurrenz”, die in der Wahlkampfberichterstattung oft schlicht beschreibend gemeint sind. Solche Prüfungen sind ein zentraler Teil der Validierung. Je nach Ergebnis kann man einzelne Wörter aus dem Lexikon entfernen oder das Lexikon insgesamt in Frage stellen.</p>
+<p>Ein weiterer wichtiger Schritt ist der Vergleich mit einer manuellen Codierung: Stimmen die Ergebnisse des Lexikons mit dem überein, was menschliche Codiererinnen in denselben Texten erkennen? Das schauen wir uns in einer der kommenden Sitzungen genauer an.</p>
+<p><strong>Übung (in RStudio):</strong> Entfernen Sie das Wort “Ende” aus der SentiWS-Liste und berechnen Sie die mittlere Negativität je Medienhaus neu. Wie stark ändert sich das Ergebnis?</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tipp</span>Lösung
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Mit <code>setdiff()</code> lassen sich Wörter aus der Liste entfernen. Danach wiederholen wir die Schritte von oben mit der bereinigten Liste:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>neg_words_bereinigt <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(neg_words, <span class="st">"Ende"</span>)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>sentiws_bereinigt <span class="ot">&lt;-</span> <span class="fu">dictionary</span>(<span class="fu">list</span>(<span class="at">negativ =</span> neg_words_bereinigt))</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>ergebnis_bereinigt <span class="ot">&lt;-</span> <span class="fu">dfm_lookup</span>(text_anteile, <span class="at">dictionary =</span> sentiws_bereinigt)</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>ergebnis_bereinigt_df <span class="ot">&lt;-</span> <span class="fu">convert</span>(ergebnis_bereinigt, <span class="at">to =</span> <span class="st">"data.frame"</span>)</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">mutate</span>(data, <span class="at">negativ_bereinigt =</span> ergebnis_bereinigt_df<span class="sc">$</span>negativ <span class="sc">*</span> <span class="dv">100</span>)</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>data <span class="sc">%&gt;%</span> <span class="fu">group_by</span>(outlet) <span class="sc">%&gt;%</span> <span class="fu">describe</span>(negativ_bereinigt)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 16
+# Groups:   outlet [4]
+  outlet Variable      N Missing     M    SD   Min   Q25   Mdn   Q75   Max Range
+* &lt;chr&gt;  &lt;chr&gt;     &lt;int&gt;   &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 handel negativ_…     3       0  2.07 0.602  1.40  1.83  2.25  2.41  2.57 1.16 
+2 spon   negativ_…     5       0  1.94 0.679  1.11  1.46  2.09  2.19  2.86 1.75 
+3 tages  negativ_…     3       0  3.98 0.502  3.44  3.76  4.08  4.25  4.43 0.989
+4 zon    negativ_…     4       0  2.78 0.729  2.09  2.41  2.62  2.99  3.81 1.71 
+# ℹ 4 more variables: CI_95_LL &lt;dbl&gt;, CI_95_UL &lt;dbl&gt;, Skewness &lt;dbl&gt;,
+#   Kurtosis &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<p>Die Werte sinken für alle Medienhäuser leicht (um etwa 0,1 Prozentpunkte), die Reihenfolge bleibt aber gleich. Ein einzelnes Wort ändert das Gesamtbild hier also kaum. Das muss aber nicht immer so sein, gerade wenn ein problematisches Wort in Ihren Daten sehr häufig vorkommt.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="eine-entscheidungsregel-festlegen" class="level2">
+<h2 class="anchored" data-anchor-id="eine-entscheidungsregel-festlegen">Eine Entscheidungsregel festlegen</h2>
+<p>Bisher haben wir für jeden Text einen Anteil negativer Wörter. Oft möchte man aber am Ende sagen können, ob ein Text als negativ gilt oder nicht. Dafür braucht es die eingangs erwähnte Entscheidungsregel. Wir legen hier beispielhaft fest: Ein Text gilt als negativ, wenn mehr als 3 % seiner Wörter negativ sind. Mit <code>mutate()</code> legen wir dafür eine neue Spalte an, in der für jeden Text <code>TRUE</code> (negativ) oder <code>FALSE</code> (nicht negativ) steht, und werten sie mit tidycomm aus:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">mutate</span>(data, <span class="at">negativer_text =</span> negativ_sentiws <span class="sc">&gt;</span> <span class="dv">3</span>)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tab_frequencies</span>(data, negativer_text)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 5
+  negativer_text     n percent cum_n cum_percent
+* &lt;lgl&gt;          &lt;int&gt;   &lt;dbl&gt; &lt;int&gt;       &lt;dbl&gt;
+1 FALSE             11   0.733    11       0.733
+2 TRUE               4   0.267    15       1    </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">crosstab</span>(data, outlet, negativer_text)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 5
+  negativer_text handel  spon tages   zon
+* &lt;lgl&gt;           &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 FALSE               3     5     0     3
+2 TRUE                0     0     3     1</code></pre>
+</div>
+</div>
+<p>Vier der 15 Texte gelten nach unserer Regel als negativ, davon alle drei Texte der Tagesschau. Wichtig: Der Schwellenwert von 3 % ist hier willkürlich gewählt. Ein anderer Schwellenwert würde zu anderen Ergebnissen führen. In einem echten Projekt muss diese Entscheidung theoretisch begründet werden, und idealerweise prüft man, ob sich die Ergebnisse bei einem anderen, ebenfalls plausiblen Schwellenwert stark verändern.</p>
+</section>
+<section id="gewichtete-lexika" class="level2">
+<h2 class="anchored" data-anchor-id="gewichtete-lexika">Gewichtete Lexika</h2>
+<p>Unser Ansatz hatte bisher eine wichtige Einschränkung. Fällt sie Ihnen auf? Ein Hinweis kann der Blick in die Rohdaten liefern, also in die Spalte “gewicht” in <code>neg</code>.</p>
+<p>Wir haben bisher alle Wörter gleich behandelt. Ein Wort wie “Stornierung” oder “Melodrama”, das nur eine sehr leichte negative Tendenz hat, wurde gleich behandelt wie ein Wort wie “Streit” oder “Hölle”, also Wörter mit stark negativer Tendenz:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">filter</span>(neg, wort <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Stornierung"</span>, <span class="st">"Melodrama"</span>, <span class="st">"Ende"</span>, <span class="st">"Hölle"</span>, <span class="st">"Streit"</span>))</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>         wort gewicht                            formen
+1        Ende -0.2088                       Endes,Enden
+2       Hölle -0.5052                            Höllen
+3   Melodrama -0.0048             Melodramen,Melodramas
+4 Stornierung -0.0048                     Stornierungen
+5      Streit -0.6632 Streites,Streits,Streiten,Streite</code></pre>
+</div>
+</div>
+<p>SentiWS ordnet jedem Wort einen Wert auf einer Skala von -1 bis 1 zu, wobei -1 für sehr negativ und 1 für sehr positiv steht. “Stornierung” und “Melodrama” haben mit -0,005 einen Wert knapp unter null, “Streit” mit -0,66 einen deutlich negativen. Auf die Art und Weise, wie wir das Lexikon oben erzeugt haben, haben wir diese Zusatzinformation verloren. Man könnte diese Information auch einbeziehen und würde damit möglicherweise ein nuancierteres Bild erhalten, wenn sehr negative Wörter ein höheres Gewicht bekommen. Ob das nötig ist, muss je nach Fall entschieden werden.</p>
+<p>Zudem ist die Liste sehr umfangreich und möglicherweise je nach Anwendungsgebiet zu unspezifisch, insbesondere wenn viele nicht sehr starke Wörter mitgezählt werden. Das haben wir beim Wort “Ende” (Gewicht -0,21) bereits gesehen.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Hinweis</span>Für Fortgeschrittene: Gewichtet und ungewichtet im Vergleich
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Um die Gewichte zu nutzen, brauchen wir eine Tabelle, in der für jede Wortform (Grundform und Flexionen) ihr Gewicht steht. Die Flexionsformen erhalten dabei das Gewicht ihrer Grundform. Mit <code>separate_rows()</code> aus dem Paket <code>tidyr</code> bekommt jede Flexionsform eine eigene Zeile:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyr)</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>neg_formen <span class="ot">&lt;-</span> <span class="fu">separate_rows</span>(neg, formen, <span class="at">sep =</span> <span class="st">","</span>)</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>gewichte <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(<span class="fu">select</span>(neg, wort, gewicht),</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>                      <span class="fu">select</span>(neg_formen, <span class="at">wort =</span> formen, gewicht))</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>gewichte <span class="ot">&lt;-</span> <span class="fu">filter</span>(gewichte, wort <span class="sc">!=</span> <span class="st">""</span>)</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>gewichte <span class="ot">&lt;-</span> <span class="fu">mutate</span>(gewichte, <span class="at">wort =</span> <span class="fu">str_to_lower</span>(wort), <span class="at">gewicht =</span> <span class="fu">abs</span>(gewicht))</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>gewichte <span class="ot">&lt;-</span> <span class="fu">distinct</span>(gewichte, wort, <span class="at">.keep_all =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Da unsere DFM kleingeschrieben ist, schreiben wir auch die Wörter klein (<code>str_to_lower()</code>). Mit <code>abs()</code> nehmen wir den Betrag der Gewichte, damit höhere Werte für stärkere Negativität stehen. Und <code>distinct()</code> sorgt dafür, dass jede Wortform nur einmal vorkommt.</p>
+<p>Nun behalten wir in der DFM nur die negativen Wörter, multiplizieren jedes Wort mit seinem Gewicht und teilen die Summe durch die Anzahl aller Wörter des Textes:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>gewichte_vektor <span class="ot">&lt;-</span> <span class="fu">setNames</span>(gewichte<span class="sc">$</span>gewicht, gewichte<span class="sc">$</span>wort)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>neg_matrix <span class="ot">&lt;-</span> <span class="fu">dfm_select</span>(text_matrix, <span class="at">pattern =</span> gewichte<span class="sc">$</span>wort, <span class="at">valuetype =</span> <span class="st">"fixed"</span>)</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>neg_gewichtet <span class="ot">&lt;-</span> <span class="fu">dfm_weight</span>(neg_matrix, <span class="at">weights =</span> gewichte_vektor)</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">mutate</span>(data, <span class="at">negativ_gewichtet =</span> <span class="fu">rowSums</span>(neg_gewichtet) <span class="sc">/</span> <span class="fu">ntoken</span>(text_matrix) <span class="sc">*</span> <span class="dv">100</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Jetzt können wir beide Varianten vergleichen:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">correlate</span>(data, negativ_sentiws, negativ_gewichtet)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 6
+  x               y                     r    df           p     n
+* &lt;chr&gt;           &lt;chr&gt;             &lt;dbl&gt; &lt;int&gt;       &lt;dbl&gt; &lt;int&gt;
+1 negativ_sentiws negativ_gewichtet 0.936    13 0.000000293    15</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>data <span class="sc">%&gt;%</span> <span class="fu">group_by</span>(outlet) <span class="sc">%&gt;%</span> <span class="fu">describe</span>(negativ_gewichtet)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 16
+# Groups:   outlet [4]
+  outlet Variable      N Missing     M    SD   Min   Q25   Mdn   Q75   Max Range
+* &lt;chr&gt;  &lt;chr&gt;     &lt;int&gt;   &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 handel negativ_…     3       0 0.547 0.221 0.293 0.475 0.657 0.675 0.693 0.400
+2 spon   negativ_…     5       0 0.425 0.103 0.291 0.391 0.414 0.451 0.576 0.285
+3 tages  negativ_…     3       0 1.08  0.144 0.912 1.02  1.13  1.16  1.19  0.274
+4 zon    negativ_…     4       0 0.755 0.167 0.582 0.684 0.728 0.799 0.982 0.401
+# ℹ 4 more variables: CI_95_LL &lt;dbl&gt;, CI_95_UL &lt;dbl&gt;, Skewness &lt;dbl&gt;,
+#   Kurtosis &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<p>In unserem Beispiel hängen beide Varianten sehr eng zusammen (r = 0,94), und auch die Reihenfolge der Medienhäuser bleibt gleich. Die Werte selbst sind kleiner, weil die meisten Wörter ein Gewicht deutlich unter 1 haben. Die Gewichtung verändert hier also wenig am Gesamtbild. In anderen Daten, z.B. wenn sich Texte vor allem in der <em>Stärke</em> der verwendeten Wörter unterscheiden, kann das aber ganz anders aussehen.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="eigenes-lexikon-erstellen" class="level2">
+<h2 class="anchored" data-anchor-id="eigenes-lexikon-erstellen">Eigenes Lexikon erstellen</h2>
+<p>Nun wollen wir statt einem bereits existierenden Lexikon ein eigenes erstellen. Die Grundlogik, was R betrifft, ist sehr ähnlich. Der Hauptunterschied ist, logischerweise, dass wir anstatt ein bestehendes zu nutzen, nun ein eigenes erstellen. Das ist theoretisch anspruchsvoll und bedarf grosser Sorgfalt. Sie sollten genau überlegen, ob die Wörter relevant und gut gewählt sind und ob Sie alle Nuancen bedacht haben. Idealerweise prüfen Sie das auch nochmals (Validierung im Team, mit Freunden, etc.). Was die Erstellung in R angeht, ist es denkbar einfach:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>lexikon <span class="ot">&lt;-</span> <span class="fu">dictionary</span>(<span class="fu">list</span>(<span class="at">negativ =</span> <span class="fu">c</span>(</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"schlecht*"</span>, <span class="st">"problematisch*"</span>, <span class="st">"bedenklich*"</span>, <span class="st">"fragwürdig*"</span>,</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"inakzeptabel*"</span>, <span class="st">"untragbar*"</span>, <span class="st">"verwerflich*"</span>,</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"skandal*"</span>, <span class="st">"affäre"</span>, <span class="st">"affären"</span>,</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"korrupt*"</span>, <span class="st">"korruption"</span>,</span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"illegal*"</span>, <span class="st">"rechtswidrig*"</span>, <span class="st">"verfassungswidrig*"</span>,</span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">"undemokratisch*"</span>, <span class="st">"autoritär*"</span>,</span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">"konflikt*"</span>, <span class="st">"krise"</span>, <span class="st">"krisen"</span>, <span class="st">"krisenhaft*"</span>,</span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">"eskalation"</span>, <span class="st">"eskalier*"</span>,</span>
+<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">"spaltung"</span>, <span class="st">"gespalten*"</span>, <span class="st">"polarisierung"</span>, <span class="st">"polarisier*"</span>,</span>
+<span id="cb44-11"><a href="#cb44-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">"scheitern"</span>, <span class="st">"scheiterte*"</span>, <span class="st">"gescheitert*"</span>,</span>
+<span id="cb44-12"><a href="#cb44-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">"versagen"</span>, <span class="st">"versagt*"</span>,</span>
+<span id="cb44-13"><a href="#cb44-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">"fehlentscheidung*"</span>, <span class="st">"fehlschlag"</span>, <span class="st">"fehlschläge"</span>,</span>
+<span id="cb44-14"><a href="#cb44-14" aria-hidden="true" tabindex="-1"></a>  <span class="st">"blockade*"</span>, <span class="st">"blockier*"</span>, <span class="st">"stillstand"</span>,</span>
+<span id="cb44-15"><a href="#cb44-15" aria-hidden="true" tabindex="-1"></a>  <span class="st">"bedrohung*"</span>, <span class="st">"bedrohlich*"</span>, <span class="st">"bedroh*"</span>,</span>
+<span id="cb44-16"><a href="#cb44-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">"gefahr*"</span>, <span class="st">"gefährlich*"</span>, <span class="st">"risiko"</span>, <span class="st">"risiken"</span>, <span class="st">"unsicher*"</span>,</span>
+<span id="cb44-17"><a href="#cb44-17" aria-hidden="true" tabindex="-1"></a>  <span class="st">"gewalt*"</span>, <span class="st">"terror*"</span>, <span class="st">"extremis*"</span>, <span class="st">"radikalisier*"</span>,</span>
+<span id="cb44-18"><a href="#cb44-18" aria-hidden="true" tabindex="-1"></a>  <span class="st">"misstrauen"</span>, <span class="st">"misstrauisch*"</span>, <span class="st">"vertrauensverlust"</span>,</span>
+<span id="cb44-19"><a href="#cb44-19" aria-hidden="true" tabindex="-1"></a>  <span class="st">"zweifel*"</span>, <span class="st">"kritik"</span>, <span class="st">"kritisch*"</span>, <span class="st">"vorwurf"</span>, <span class="st">"vorwürfe*"</span>,</span>
+<span id="cb44-20"><a href="#cb44-20" aria-hidden="true" tabindex="-1"></a>  <span class="st">"machtmissbrauch"</span>, <span class="st">"chaos"</span>, <span class="st">"chaotisch*"</span>,</span>
+<span id="cb44-21"><a href="#cb44-21" aria-hidden="true" tabindex="-1"></a>  <span class="st">"niederlage*"</span>, <span class="st">"angriff*"</span>, <span class="st">"attacke*"</span>,</span>
+<span id="cb44-22"><a href="#cb44-22" aria-hidden="true" tabindex="-1"></a>  <span class="st">"inflation"</span>, <span class="st">"rezession"</span>, <span class="st">"armut"</span>,</span>
+<span id="cb44-23"><a href="#cb44-23" aria-hidden="true" tabindex="-1"></a>  <span class="st">"katastroph*"</span>, <span class="st">"desaster"</span>, <span class="st">"debakel"</span>, <span class="st">"verheerend*"</span>,</span>
+<span id="cb44-24"><a href="#cb44-24" aria-hidden="true" tabindex="-1"></a>  <span class="st">"lüge"</span>, <span class="st">"lügen"</span>, <span class="st">"gelogen"</span>, <span class="st">"betrug"</span>, <span class="st">"betrüger*"</span>, <span class="st">"manipul*"</span>,</span>
+<span id="cb44-25"><a href="#cb44-25" aria-hidden="true" tabindex="-1"></a>  <span class="st">"hass"</span>, <span class="st">"wut"</span>, <span class="st">"wütend*"</span>, <span class="st">"empörung"</span>, <span class="st">"empört*"</span></span>
+<span id="cb44-26"><a href="#cb44-26" aria-hidden="true" tabindex="-1"></a>)))</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Sie listen letztlich einfach alle Wörter auf und fügen sie mit dem Befehl <code>dictionary(list())</code> als Lexikon hinzu. Das <code>c()</code> steht dabei für <em>combine</em> und ist notwendig, damit einzelne Elemente zu einer Liste zusammengefasst werden; in dem Fall unsere lange Liste an Wörtern. Sie sehen, dass hier beide Techniken vorkommen: Manche Wörter sind mit ihren Flexionen ausgeschrieben (z.B. “krise”, “krisen”), bei anderen übernimmt das * diese Arbeit (z.B. “skandal*” für Skandal, Skandale, skandalös, …). Wildcards sparen Arbeit, können aber auch ungewollte Wörter erfassen. “gefahr*” findet z.B. auch “gefahren” im Sinne von “Auto gefahren”. Innerhalb von <code>list()</code> könnten Sie zudem gleichzeitig mehrere Listen anlegen, z.B. <code>list(negativ = c(...), positiv = c(...))</code>; achten Sie nur darauf, die Klammern korrekt zu setzen.</p>
+<p>Schauen wir uns das Ergebnis an.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>lexikon</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Dictionary object with 1 key entry.
+- [negativ]:
+  - schlecht*, problematisch*, bedenklich*, fragwürdig*, inakzeptabel*,
+    untragbar*, verwerflich*, skandal*, affäre, affären, korrupt*, korruption,
+    illegal*, rechtswidrig*, verfassungswidrig*, undemokratisch*, autoritär*,
+    konflikt*, krise, krisen [ ... and 62 more ]</code></pre>
+</div>
+</div>
+<p>Anschliessend können wir unser Lexikon direkt auf unsere Texte anwenden - genau wie zuvor. Auch hier verwenden wir direkt die relativen Anteile und fügen das Ergebnis unserem Datensatz hinzu:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>eigen_ergebnis <span class="ot">&lt;-</span> <span class="fu">dfm_lookup</span>(text_anteile, <span class="at">dictionary =</span> lexikon)</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>eigen_df <span class="ot">&lt;-</span> <span class="fu">convert</span>(eigen_ergebnis, <span class="at">to =</span> <span class="st">"data.frame"</span>)</span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">mutate</span>(data, <span class="at">negativ_eigen =</span> eigen_df<span class="sc">$</span>negativ <span class="sc">*</span> <span class="dv">100</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Da beide Analysen dasselbe messen sollen, nämlich die Negativität der Texte, sollten sie auch eng zusammenhängen. Das prüfen wir mit einer Korrelation, die wir mit <code>visualize()</code> auch direkt grafisch darstellen können:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="fu">correlate</span>(data, negativ_sentiws, negativ_eigen)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 6
+  x               y                 r    df      p     n
+* &lt;chr&gt;           &lt;chr&gt;         &lt;dbl&gt; &lt;int&gt;  &lt;dbl&gt; &lt;int&gt;
+1 negativ_sentiws negativ_eigen 0.479    13 0.0711    15</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="fu">correlate</span>(data, negativ_sentiws, negativ_eigen) <span class="sc">%&gt;%</span> <span class="fu">visualize</span>()</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="lexikonbasierte-analyse_files/figure-html/unnamed-chunk-29-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Wir haben eine positive Korrelation, die allerdings moderat bzw. mittelmässig ist (r = 0,48) und bei unseren wenigen Texten auch nicht signifikant. Was sagt uns das nun, welche Analyse war die richtige(re)? Auf welche Analyse würden wir uns nun verlassen?</p>
+<p>Wir müssen uns sicher sein können, dass wir eine valide Analyse durchführen, denn auf unserer Analyse fusst die ganze Interpretation der Ergebnisse. Je nach Analyse kann diese unterschiedlich ausfallen:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>data <span class="sc">%&gt;%</span> <span class="fu">group_by</span>(outlet) <span class="sc">%&gt;%</span> <span class="fu">describe</span>(negativ_eigen)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 16
+# Groups:   outlet [4]
+  outlet Variable     N Missing     M     SD   Min   Q25   Mdn   Q75   Max Range
+* &lt;chr&gt;  &lt;chr&gt;    &lt;int&gt;   &lt;int&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 handel negativ…     3       0 0.460 0.0955 0.351 0.425 0.5   0.514 0.529 0.178
+2 spon   negativ…     5       0 0.240 0.286  0     0     0.101 0.528 0.571 0.571
+3 tages  negativ…     3       0 0.610 0.264  0.402 0.462 0.521 0.714 0.907 0.505
+4 zon    negativ…     4       0 0.575 0.527  0     0.299 0.521 0.797 1.26  1.26 
+# ℹ 4 more variables: CI_95_LL &lt;dbl&gt;, CI_95_UL &lt;dbl&gt;, Skewness &lt;dbl&gt;,
+#   Kurtosis &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<p>Die Reihenfolge der Medienhäuser ist dieselbe wie mit SentiWS, das Bild ist aber ein anderes: Mit SentiWS stach die Tagesschau deutlich heraus, mit dem eigenen Lexikon liegen Tagesschau, Zeit Online und Handelsblatt nah beieinander, nur Spiegel Online fällt ab. Wer nur eine der beiden Analysen kennt, würde also zu unterschiedlichen Schlussfolgerungen kommen.</p>
+<section id="was-passiert-mit-einer-kürzeren-liste" class="level3">
+<h3 class="anchored" data-anchor-id="was-passiert-mit-einer-kürzeren-liste">Was passiert mit einer kürzeren Liste?</h3>
+<p>Unser eigenes Lexikon umfasst gut 80 Einträge. Wie wichtig dieser Umfang ist, sehen wir, wenn wir zum Vergleich ein deutlich kürzeres Lexikon erstellen. Es enthält nur zehn Einträge, die einem spontan zum Thema Negativität einfallen würden:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>lexikon_kurz <span class="ot">&lt;-</span> <span class="fu">dictionary</span>(<span class="fu">list</span>(<span class="at">negativ =</span> <span class="fu">c</span>(</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"schlecht*"</span>, <span class="st">"skandal*"</span>, <span class="st">"krise"</span>, <span class="st">"krisen"</span>, <span class="st">"gefahr*"</span>,</span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"gefährlich*"</span>, <span class="st">"gewalt*"</span>, <span class="st">"terror*"</span>, <span class="st">"katastroph*"</span>, <span class="st">"chaos"</span></span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a>)))</span>
+<span id="cb53-5"><a href="#cb53-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-6"><a href="#cb53-6" aria-hidden="true" tabindex="-1"></a>kurz_ergebnis <span class="ot">&lt;-</span> <span class="fu">dfm_lookup</span>(text_anteile, <span class="at">dictionary =</span> lexikon_kurz)</span>
+<span id="cb53-7"><a href="#cb53-7" aria-hidden="true" tabindex="-1"></a>kurz_df <span class="ot">&lt;-</span> <span class="fu">convert</span>(kurz_ergebnis, <span class="at">to =</span> <span class="st">"data.frame"</span>)</span>
+<span id="cb53-8"><a href="#cb53-8" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">mutate</span>(data, <span class="at">negativ_kurz =</span> kurz_df<span class="sc">$</span>negativ <span class="sc">*</span> <span class="dv">100</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Schauen wir uns die Ergebnisse beider Lexika für jeden Text nebeneinander an:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="fu">select</span>(data, nr, outlet, negativ_eigen, negativ_kurz)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 15 × 4
+      nr outlet negativ_eigen negativ_kurz
+   &lt;dbl&gt; &lt;chr&gt;          &lt;dbl&gt;        &lt;dbl&gt;
+ 1     1 spon           0           0     
+ 2     2 spon           0           0     
+ 3     3 spon           0.101       0     
+ 4     4 spon           0.571       0.286 
+ 5     5 spon           0.528       0.151 
+ 6     6 zon            1.26        0.210 
+ 7     7 zon            0.399       0.0997
+ 8     8 zon            0           0     
+ 9     9 zon            0.644       0.0585
+10    10 handel         0.529       0     
+11    11 handel         0.5         0.25  
+12    12 handel         0.351       0     
+13    13 tages          0.907       0     
+14    14 tages          0.521       0     
+15    15 tages          0.402       0     </code></pre>
+</div>
+</div>
+<p>Mit dem kurzen Lexikon wird in 9 der 15 Texte kein einziges negatives Wort gefunden. Mit dem längeren Lexikon ist das nur bei drei Texten der Fall. Besonders deutlich sind die Texte der Tagesschau: Mit dem längeren Lexikon gehören sie zu den negativsten, mit dem kurzen Lexikon gilt keiner von ihnen als negativ. Entsprechend fällt auch der Vergleich der Medienhäuser ganz anders aus:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>data <span class="sc">%&gt;%</span> <span class="fu">group_by</span>(outlet) <span class="sc">%&gt;%</span> <span class="fu">describe</span>(negativ_kurz)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 16
+# Groups:   outlet [4]
+  outlet Variable        N Missing      M     SD   Min    Q25    Mdn   Q75   Max
+* &lt;chr&gt;  &lt;chr&gt;       &lt;int&gt;   &lt;int&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 handel negativ_ku…     3       0 0.0833 0.144      0 0      0      0.125 0.25 
+2 spon   negativ_ku…     5       0 0.0873 0.129      0 0      0      0.151 0.286
+3 tages  negativ_ku…     3       0 0      0          0 0      0      0     0    
+4 zon    negativ_ku…     4       0 0.0920 0.0885     0 0.0439 0.0791 0.127 0.210
+# ℹ 5 more variables: Range &lt;dbl&gt;, CI_95_LL &lt;dbl&gt;, CI_95_UL &lt;dbl&gt;,
+#   Skewness &lt;dbl&gt;, Kurtosis &lt;dbl&gt;</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="fu">correlate</span>(data, negativ_eigen, negativ_kurz)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 6
+  x             y                r    df      p     n
+* &lt;chr&gt;         &lt;chr&gt;        &lt;dbl&gt; &lt;int&gt;  &lt;dbl&gt; &lt;int&gt;
+1 negativ_eigen negativ_kurz 0.473    13 0.0750    15</code></pre>
+</div>
+</div>
+<p>Die Tagesschau, mit dem längeren Lexikon noch das negativste Medium, landet mit dem kurzen Lexikon auf dem letzten Platz. Die übrigen drei Medienhäuser liegen fast gleichauf. Und die beiden eigenen Lexika hängen mit r = 0,47 nur mässig zusammen, obwohl alle zehn Einträge des kurzen Lexikons auch im längeren enthalten sind. Das liegt daran, dass bei wenigen Einträgen jeder einzelne Treffer stark ins Gewicht fällt. Ob ein Text zufällig das Wort “Krise” enthält oder nicht, entscheidet dann schon über seine Einordnung.</p>
+<p><strong>Die Lehre daraus:</strong> Die Ergebnisse einer lexikonbasierten Analyse hängen stark davon ab, welche und wie viele Wörter im Lexikon stehen. Ein zu kurzes Lexikon übersieht viele relevante Textstellen und macht die Ergebnisse vom Zufall einzelner Wörter abhängig. Nehmen Sie sich für die Erstellung Ihres Lexikons daher Zeit, begründen Sie Ihre Auswahl und prüfen Sie die Treffer.</p>
+<p><strong>Übung (in RStudio):</strong> Prüfen Sie mit <code>topfeatures()</code> und <code>kwic()</code>, welche Wörter aus dem eigenen Lexikon am häufigsten gefunden wurden und in welchem Zusammenhang die Wörter “kritik” und “gewalt*” vorkommen. Sind das gute Indikatoren für Negativität?</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tipp</span>Lösung
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>eigen_treffer <span class="ot">&lt;-</span> <span class="fu">dfm_select</span>(text_matrix, <span class="at">pattern =</span> lexikon)</span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a><span class="fu">topfeatures</span>(eigen_treffer, <span class="dv">10</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       kritik    niederlage   chaotischen      spaltung polarisierung 
+            5             4             3             3             3 
+      zweifel      skandale         chaos        gefahr           wut 
+            3             2             2             2             2 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kwic</span>(text_tokens, <span class="at">pattern =</span> <span class="st">"kritik"</span>, <span class="at">window =</span> <span class="dv">5</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Keyword-in-context with 5 matches.
+                                                                   
+  [text3, 893]      der Demokratischen Partei wieder die | Kritik |
+  [text6, 379]           Zusätzlich hat der Demokrat mit | Kritik |
+  [text7, 512]                      Aber so wie sie ihre | Kritik |
+ [text14, 420] Trumps hartleibige Anhänger werden Haleys | Kritik |
+ [text14, 778]  Werten zurückzukehren Diese Mischung die | Kritik |
+                              
+ laut Biden sei mit 81        
+ aus dem linken Flügel der    
+ an Trump in den vergangenen  
+ an ihrem Idol nicht vergessen
+ an dem Alter der Kandidaten  </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="fu">kwic</span>(text_tokens, <span class="at">pattern =</span> <span class="st">"gewalt*"</span>, <span class="at">window =</span> <span class="dv">5</span>)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Keyword-in-context with 1 match.
+                                                                  
+ [text5, 648] und Einwanderer ohne Papiere weniger | gewalttätig |
+                                 
+ sind als US-Amerikaner An diesem</code></pre>
+</div>
+</div>
+<p>“Kritik” kommt vor allem in Beschreibungen vor, wer wen kritisiert (“Haleys Kritik an Trump”). Ob das die Negativität des <em>Textes</em> ausmacht oder nur über einen Konflikt berichtet, ist eine Frage der Definition und sollte im Codebuch geklärt werden. Bei “gewalttätig” zeigt sich ein klassisches Problem von Lexika: Im Text steht, dass Einwanderer ohne Papiere <em>weniger</em> gewalttätig sind als US-Amerikaner. Die Aussage ist also eher eine Entkräftung, wird vom Lexikon aber trotzdem als negativ gezählt. Ähnlich bei “Niederlage”, das in der Wahlkampfberichterstattung meist schlicht ein Ergebnis beschreibt.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Hinweis</span>Für Fortgeschrittene: Mehrwortausdrücke
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Manche Begriffe bestehen aus mehreren Wörtern, z.B. “künstliche Intelligenz”, “South Carolina” oder “Super Tuesday”. Auch solche Mehrwortausdrücke lassen sich in ein Lexikon aufnehmen, indem man sie einfach mit Leerzeichen schreibt:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a>orte <span class="ot">&lt;-</span> <span class="fu">dictionary</span>(<span class="fu">list</span>(<span class="at">orte =</span> <span class="fu">c</span>(<span class="st">"south carolina"</span>, <span class="st">"new hampshire"</span>, <span class="st">"super tuesday"</span>)))</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Mit <code>dfm_lookup()</code> funktioniert das allerdings nicht, denn in einer DFM ist die Reihenfolge der Wörter nicht mehr gespeichert. Sie zählt nur, wie oft jedes einzelne Wort vorkommt (“south” und “carolina” getrennt). Es wird also nichts gefunden:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dfm_lookup</span>(text_matrix, <span class="at">dictionary =</span> orte)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>dfm of 15 documents x 1 feature (0 occurrences, 100.00% sparsity).
+       features
+docs    orte
+  text1    0
+  text2    0
+  text3    0
+  text4    0
+  text5    0
+  text6    0
+[ reached max_ndoc ... 9 more documents ]</code></pre>
+</div>
+</div>
+<p>Stattdessen wendet man das Lexikon auf die Tokens an, in denen die Reihenfolge noch erhalten ist. Das geht mit <code>tokens_lookup()</code>. Das Ergebnis wandeln wir anschliessend wie gewohnt in eine DFM um:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>orte_tokens <span class="ot">&lt;-</span> <span class="fu">tokens_lookup</span>(text_tokens, <span class="at">dictionary =</span> orte)</span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dfm</span>(orte_tokens)</span></code></pre></div><button title="In die Zwischenablage kopieren" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>dfm of 15 documents x 1 feature (76 occurrences, 6.67% sparsity).
+       features
+docs    orte
+  text1    8
+  text2    6
+  text3   16
+  text4    4
+  text5    5
+  text6    1
+[ reached max_ndoc ... 9 more documents ]</code></pre>
+</div>
+</div>
+<p>Für Ihre eigenen Projekte ist das besonders relevant, wenn zentrale Begriffe aus mehreren Wörtern bestehen, wie eben “künstliche Intelligenz” oder “generative KI”. Im Lexikon lassen sich Mehrwortausdrücke und einzelne Wörter (auch mit Wildcards) problemlos mischen, z.B. <code>c("künstliche intelligenz", "ki", "chatgpt*")</code>.</p>
+</div>
+</div>
+</div>
+
+
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W119
+</script>
+<div id="exercise-loading-indicator" class="exercise-loading-indicator d-none d-flex align-items-center gap-2">
+<div id="exercise-loading-status" class="d-flex gap-2">
+
+</div>
+<div class="spinner-grow spinner-grow-sm">
+
+</div>
+</div>
+<script type="vfs-file">
+W10=
+</script>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W119
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../..";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Kopiert");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Kopiert");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./grafiken.html" class="pagination-link" aria-label="Einfache grafische Darstellungen">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Einfache grafische Darstellungen</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

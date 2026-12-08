@@ -1,0 +1,430 @@
+---
+title: "Lexikonbasierte Analyse"
+---
+
+```{r}
+#| include: false
+# Unsichtbarer Setup-Block (wird beim Rendern in Ihrem lokalen R ausgeführt)
+library(readxl)
+library(dplyr)
+library(stringr)
+data <- read_excel("data_example.xlsx")
+```
+
+**08. Dezember 2026**
+
+In den nächsten drei Sitzungen werden vier verschiedene Verfahren für die automatisierte Inhaltsanalyse vorgestellt. Begonnen wird in dieser Sitzung mit der lexikonbasierten Analyse.
+
+Das Grundprinzip der lexikonbasierten Analyse ist einfach: Wir nehmen an, dass wir basierend auf den Wörtern in einem Text auf eine abstraktere Bedeutungsebene rückschliessen können. Die Bedeutungsebene ist unser Konstrukt, z.B. Emotionalität oder Sentiment. Nun müssen wir, theoretisch fundiert, eine Liste erstellen oder eine existierende Liste nutzen, die regelt, welche Wörter für welches Konstrukt stehen. Beispielsweise würden Wörter wie "hassen" oder "Wut" vermutlich Indiz für ein negatives Sentiment des Textes sein. Hat man eine Wortliste (auch Lexikon oder Diktionär) erstellt, wendet man sie auf seine Texte an. Dabei wird letztlich schlicht gezählt, wie oft die definierten Wörter vorkommen. Final legt man fest, welche Regel nun genau gilt, um einen Text einem Konstrukt zuzuordnen. Reicht es bspw., wenn ein Wort aus der Liste in einem Text einmal vorkommt, oder sagen wir, dass wir mindestens fünf Treffer pro Text haben wollen, bevor wir festlegen, dass ein bestimmtes Konstrukt in dem Text repräsentiert ist? Das muss theoretisch und konzeptionell begründet werden. Damit ist die formale Analyse beendet und wir müssen am Ende noch prüfen, ob die Messung valide ist, also dem entspricht, was wir tatsächlich, theoretisch messen wollen.
+
+Lexikonbasierte Anwendungen haben einige Vorteile. So sind sie beispielsweise sehr transparent und weil sie rein deterministisch erfolgen, sind sie auch immer perfekt reliabel. Allerdings ist die Validität oft gering, weil Wörter doppeldeutig sein können, Negationen existieren, Ironie nicht erkannt werden kann, etc. Schauen Sie hierfür bitte nochmal in die Folien der entsprechenden Sitzung, darin wird diese sehr wichtige Thematik ausführlicher besprochen.
+
+Wir arbeiten in diesem Tutorial erneut mit dem Beispieldatensatz, den Sie schon kennen. Zusätzlich laden wir ein deutschsprachiges Lexikon herunter. Nutzen Sie aber gerne direkt auch Ihre eigenen Texte. Stärker als in der Vergangenheit können hier allerdings Probleme auftreten. Beispielsweise ist der Beispieldatensatz deutschsprachig; das ist nicht bei all Ihren Texten der Fall und erfordert teils Anpassungen.
+
+::: callout-important
+Die Pakete für dieses Kapitel laufen nicht im Browser. Die Codeblöcke sind deshalb nicht interaktiv, die Ergebnisse sehen Sie aber jeweils direkt darunter. Bitte führen Sie den Code in RStudio aus.
+:::
+
+## Vorbereitung
+
+Für dieses Kapitel brauchen wir die Pakete `quanteda` (für die Arbeit mit Texten) und `tidycomm` (für die Auswertung). Beide kennen Sie bereits. Lesen Sie ausserdem den [Beispieldatensatz](index.qmd#beispieldaten) wie gewohnt ein.
+
+```{r}
+#| eval: false
+install.packages(c("quanteda", "tidycomm")) # nur beim ersten Mal nötig
+```
+
+```{r}
+#| message: false
+library(quanteda)
+library(tidycomm)
+```
+
+Wie im Kapitel zu den Wortwolken zerlegen wir die Texte zunächst in einzelne Wörter (Tokens) und speichern sie in einer Document-Feature-Matrix (DFM). Satzzeichen entfernen wir dabei direkt:
+
+```{r}
+text_tokens <- tokens(data$text, remove_punct = TRUE)
+text_matrix <- dfm(text_tokens)
+text_matrix
+```
+
+Vielleicht fällt Ihnen auf, dass in der DFM alle Wörter kleingeschrieben sind. Das macht `dfm()` automatisch, und es ist bei der Arbeit mit Textdaten auch üblich, da "Krise" am Satzanfang und "krise" sonst als zwei verschiedene Wörter gezählt würden.
+
+## Existierende Lexika nutzen
+
+Oben haben wir schon gesehen, dass in dem Paket `quanteda` bereits Listen von sogenannten "Stopwords" inkludiert sind, also Wörter, die in aller Regel keine inhaltliche Bedeutung für einen Text haben. Genauso sind in `quanteda` auch bereits ein paar inhaltliche Listen integriert; namentlich das Lexicoder Sentiment Dictionary (LSD). Schauen wir uns das mal an.
+
+```{r}
+data_dictionary_LSD2015
+```
+
+Wir sehen, dass LSD tatsächlich sogar vier Listen enthält, mit jeweils mehreren tausend englischen Wörtern, die entweder negativ oder positiv sind oder der jeweiligen Negation entsprechen. Es fällt auf, dass einige Wörter ein \* am Ende enthalten. Dies zeigt an, dass nur der Wortstamm in der Liste enthalten ist, aber alle weiteren Zeichen nach dem Stamm dann auch diesem Wort entsprechen. Das ist wichtig, da sehr viele Wörter eine Flexion, also eine grammatikalische Veränderung der Grundform erhalten, uns diese Flexion aber in vielen Fällen nicht interessiert. Diese Nuancen sind in der Grammatik relevant und um die Nuancen von Sprache zu verstehen, für eine Inhaltsanalyse aber oft nicht bedeutend.
+
+Zum Beispiel würde *„abolish\*“* sowohl *„abolish“*, *„abolishing“* als auch *„abolishment“* erfassen. Dies ist sehr praktisch, da man dafür nicht jede Wortform einzeln in ein Lexikon aufnehmen muss. Die Logik kennen Sie bereits aus dem Kapitel [Texte filtern](texte-filtern.qmd): Ein Lexikon-Eintrag ohne \* findet nur genau dieses Wort, das \* hebt die Wortgrenze am Ende auf, genau wie in einer Suchmaske.
+
+Wichtig ist, dass das verwendete Lexikon und die zu analysierenden Texte derselben Logik folgen. Lexikonbasierte Analysen setzen voraus, dass die Wörter in Lexikon und Text in einer kompatiblen Form vorliegen. Wenn die Wörter eines Lexikons z.B. auf ihre Grundform zurückgeführt wurden, müssen das auch die Texte sein.
+
+::: {.callout-note collapse="true"}
+## Für Fortgeschrittene: Stemming und Lemmatisierung
+
+Neben Wildcards gibt es zwei weitere Möglichkeiten, unterschiedliche Wortformen zusammenzufassen.
+
+**Stemming:** Wörter werden mithilfe einfacher Regeln auf einen Wortstamm reduziert, indem typische Endungen entfernt werden. Dieser Wortstamm ist häufig keine linguistisch korrekte Wortform, erfüllt aber den Zweck, verschiedene Flexions- und Ableitungsformen automatisch zusammenzuführen. Für Inhaltsanalysen ist diese Reduktion oft sinnvoll, da unterschiedliche Flexionsformen häufig dasselbe inhaltliche Signal tragen (z.B. negatives Sentiment). Ob ein Ereignis in der Vergangenheit oder Gegenwart beschrieben wird, ist dann weniger relevant als die Bewertung selbst. In quanteda geht das mit `tokens_wordstem()`:
+
+```{r}
+beispiel <- tokens("bedrohlich Bedrohung bedrohte bedrohen Demokratie demokratisch demokratisieren Recht rechts rechtlich")
+beispiel <- tokens_tolower(beispiel)
+tokens_wordstem(beispiel, language = "german")
+```
+
+Der Vorteil des Stemmings liegt in seiner Einfachheit und Geschwindigkeit. Das Beispiel zeigt aber auch die Nachteile: Die vier Formen von "bedrohen" werden nicht alle auf denselben Stamm gekürzt ("bedroh" und "bedroht"). Bei "Demokratie", "demokratisch" und "demokratisieren" entstehen drei verschiedene Stämme, obwohl man sie vielleicht zusammenfassen möchte. Und "Recht" und "rechts" fallen zusammen, obwohl sie inhaltlich nichts miteinander zu tun haben. Stemming maximiert also teils die Treffer, aber nicht unbedingt die Präzision.
+
+**Lemmatisierung:** Hierbei werden Wörter auf ihre sprachlich korrekte Grundform (Lemma) zurückgeführt. Im Gegensatz zum Stemming berücksichtigt die Lemmatisierung grammatische Informationen wie Wortart, Zeitform oder Numerus. Die verschiedenen Formen lief, laufe, läuft, gelaufen, usw. würden alle auf "laufen" reduziert. Die Ergebnisse sind linguistisch korrekt und besser interpretierbar. Gleichzeitig ist die Lemmatisierung methodisch aufwendiger, da sie Sprachmodelle mit umfangreichem grammatikalischem Wissen erfordert (in R z.B. über die Pakete `udpipe` oder `spacyr`).
+:::
+
+Logischerweise gilt die Kompatibilität auch für die Sprache. LSD enthält nur englische Wörter. Das hilft uns also gar nichts, wenn wir nur deutsche Texte haben, wie in unseren Testdaten. Was passiert, wenn wir es trotzdem versuchen, schauen wir uns kurz an:
+
+```{r}
+lsd_ergebnis <- dfm_lookup(text_matrix, dictionary = data_dictionary_LSD2015[1:2])
+lsd_ergebnis
+```
+
+Wir bekommen sowohl für die positive als auch für die negative Liste jeweils Treffer. Wie kann das sein? Welche Wörter gefunden wurden, zeigt uns `topfeatures()`. Dafür behalten wir mit `dfm_select()` nur die Wörter aus unserer DFM, die auch im Lexikon stehen, und lassen uns die häufigsten davon anzeigen:
+
+```{r}
+lsd_treffer <- dfm_select(text_matrix, pattern = data_dictionary_LSD2015[1:2])
+topfeatures(lsd_treffer, 10)
+```
+
+Das Ergebnis ist eindeutig: Der mit Abstand häufigste "negative" Treffer ist der deutsche Artikel "die", der im Englischen "sterben" bedeutet. Ähnlich ist es bei "war" (englisch: Krieg) und "dies" (englisch: stirbt). Es gibt also Wörter, die in beiden Sprachen existieren, aber ganz unterschiedliche Bedeutungen haben (Stichwort *False Friends*). Und auch die Wildcards können Probleme machen: "carolina" (aus "South Carolina") wird als positiv gezählt, weil das Lexikon den Eintrag "carol\*" (englisch für Weihnachtslied) enthält. Die Ergebnisse dieser Analyse sind also nicht glaubhaft und haben eine äusserst geringe Validität. **Nur weil wir ein Ergebnis haben, ist es nicht automatisch richtig oder das Verfahren korrekt durchgeführt.**
+
+Wir verwenden daher ein anderes, ein deutschsprachiges Lexikon: SentiWS.
+
+### SentiWS herunterladen und einlesen
+
+Dafür laden wir zunächst hier <https://wortschatz.uni-leipzig.de/de/download/> SentiWS in der Version v2.0 herunter. Wir erhalten eine zip-Datei mit drei .txt-Dateien. Für dieses Tutorial brauchen wir nur die Datei mit den negativen Wörtern, `SentiWS_v2.0_Negative.txt`. Entpacken Sie die zip-Datei und speichern Sie die Datei am besten im selben Ordner wie Ihre Daten.
+
+Bevor wir die Datei einlesen, sollten wir sie uns kurz in einem Texteditor anschauen, damit wir wissen, wie die Daten vorliegen und unseren Einlese-Befehl richtig strukturieren können. Jede Zeile enthält drei Angaben, die durch Tabulatoren getrennt sind (daher `sep = "\t"`). Eine Überschriftenzeile gibt es nicht (daher `header = FALSE`), deshalb geben wir den drei Spalten mit `col.names` selbst Namen:
+
+```{r}
+#| eval: false
+neg <- read.table("C:/Users/Name/Documents/Studium/WS26/HypeHorror/data/SentiWS_v2.0_Negative.txt",
+                  sep = "\t",
+                  header = FALSE,
+                  encoding = "UTF-8",
+                  col.names = c("wort", "gewicht", "formen"))
+```
+
+```{r}
+#| echo: false
+neg <- read.table("sentiws/SentiWS_v2.0_Negative.txt",
+                  sep = "\t",
+                  header = FALSE,
+                  encoding = "UTF-8",
+                  col.names = c("wort", "gewicht", "formen"))
+```
+
+Wie immer schauen wir uns das Ergebnis zunächst einmal an, auch um zu prüfen, ob alles geklappt hat.
+
+```{r}
+head(neg, 20)
+```
+
+Die Spalte "wort" enthält die Grundform des Wortes, nach einem `|` gefolgt von einem Kürzel für die Wortart (NN = Nomen, ADJX = Adjektiv, VVINF = Verb, ADV = Adverb). Die Spalte "gewicht" gibt an, wie stark negativ das Wort ist, dazu weiter unten mehr. Und die Spalte "formen" enthält die Flexionsformen des Wortes, durch Kommas getrennt. Insgesamt sind es 1.827 Grundformen.
+
+Die Form ist noch etwas ungünstig. Um mit den Daten arbeiten zu können, müssen wir sie ein wenig umformen.
+
+**Wichtig:** Solche Umformungen sind häufig notwendig und teils aufwendig. Sie gehören nicht strikt zur Inhaltsanalyse, sind aber Bestandteil quasi jeder Arbeit mit Daten. Wenn Sie ein anderes existierendes Lexikon verwenden, sind sehr wahrscheinlich andere Anpassungen notwendig! Je nachdem ist hier ein wenig Arbeit notwendig.
+
+Was uns interessiert, sind die Wörter selbst: die Grundformen und die Flexionsformen. Diese bringen wir in drei Schritten in eine einfache Liste:
+
+```{r}
+neg <- mutate(neg, wort = str_remove(wort, "\\|.*")) # Wortart-Kürzel entfernen: aus "Abbau|NN" wird "Abbau"
+formen <- unlist(str_split(neg$formen, ","))         # Flexionsformen am Komma trennen
+neg_words <- setdiff(c(neg$wort, formen), "")        # Grundformen und Flexionen zusammenführen
+length(neg_words)
+```
+
+Im ersten Schritt entfernt `str_remove()` alles ab dem `|` (das Muster `"\\|.*"` bedeutet: ein `|` und alles, was danach kommt). Im zweiten Schritt trennt `str_split()` die Flexionsformen an den Kommas auf und `unlist()` macht daraus eine einfache Liste. Im dritten Schritt fügt `c()` Grundformen und Flexionsformen zusammen. `setdiff()` sorgt dabei dafür, dass jedes Wort nur einmal vorkommt und leere Einträge entfernt werden. Leere Einträge entstehen bei Wörtern, die keine Flexionsformen haben. Würden wir sie nicht entfernen, gäbe es im nächsten Schritt eine Fehlermeldung.
+
+Jetzt haben wir eine lange Liste mit 17.932 Wörtern, die als negativ markiert sind. Diese Liste können wir nun auf unsere Texte anwenden und analysieren, wie negativ unsere Texte sind.
+
+**Hinweis:** Hier arbeiten wir mit keiner Form der Reduzierung der Wörter (weder Wildcards noch Stemming), sondern haben für die Grundformen allerlei Flexionen explizit mit aufgelistet. Deswegen wurde die Liste bei "nur" 1.827 Grundformen auch so lang.
+
+### Das Lexikon anwenden
+
+Zunächst machen wir aus unserer Wortliste mit `dictionary(list())` ein Lexikon im quanteda-Format. Dann führen wir die eigentliche Inhaltsanalyse mit `dfm_lookup()` durch und lassen uns das Ergebnis anzeigen:
+
+```{r}
+sentiws_lexikon <- dictionary(list(negativ = neg_words))
+ergebnis <- dfm_lookup(text_matrix, dictionary = sentiws_lexikon)
+ergebnis
+```
+
+So schnell kann es gehen. Wieder nur zwei Zeilen Code und wir sehen, wie viele der Wörter aus unserer "negativ"-Liste in den jeweiligen Texten gefunden wurden. Das ist schon mal ein erster Erfolg.
+
+Wenn wir mit dem Ergebnis nun weiterarbeiten, fällt auf, dass die Texte unterschiedlich lang sind, und es ist erwartbar, dass längere Texte im Durchschnitt auch mehr negative Wörter enthalten. Wir sollten daher auf die Textlänge normieren. Das geht mit `dfm_weight(scheme = "prop")`: Statt der absoluten Anzahl steht dann für jedes Wort sein Anteil an allen Wörtern des Textes in der DFM. Wenden wir das Lexikon auf diese DFM an, erhalten wir den Anteil der negativen Wörter an allen Wörtern eines Textes:
+
+```{r}
+text_anteile <- dfm_weight(text_matrix, scheme = "prop")
+ergebnis_rel <- dfm_lookup(text_anteile, dictionary = sentiws_lexikon)
+```
+
+Um mit den Ergebnissen arbeiten zu können, fügen wir sie unserem Datensatz hinzu. Dafür wandeln wir das Ergebnis mit `convert()` zunächst in eine normale Tabelle um und übernehmen die Spalte dann mit `mutate()` in `data`. Durch das `* 100` erhalten wir Prozentwerte, die etwas leichter zu lesen sind:
+
+```{r}
+ergebnis_df <- convert(ergebnis_rel, to = "data.frame")
+data <- mutate(data, negativ_sentiws = ergebnis_df$negativ * 100)
+```
+
+Um tatsächliche Erkenntnis zu erzeugen, wenden wir ein Verfahren der deskriptiven Statistik an, das wir schon kennen:
+
+```{r}
+data %>% group_by(outlet) %>% describe(negativ_sentiws)
+```
+
+Im Mittel sind zwischen 2 und knapp 3 % der Wörter in den Texten vom Handelsblatt, Spiegel Online und Zeit Online negativ. Lediglich die Texte der Tagesschau bilden eine gewisse Ausnahme und sind mit gut 4 % im Mittel ein gutes Stück negativer. Hier würde man nun noch einen statistischen Test durchführen, um zu prüfen, ob diese Intuition auch statistisch haltbar ist. Da unser Testdatensatz allerdings sehr klein ist, macht das in dem Fall keinen Sinn.
+
+## Treffer prüfen
+
+In einem realen Projekt sollte man sich die Ergebnisse nun noch im Detail anschauen und die Validität prüfen. Ein erster, sehr hilfreicher Schritt ist, sich anzuschauen, *welche* Wörter eigentlich gezählt wurden. Das geht genau wie oben beim englischen Lexikon:
+
+```{r}
+sentiws_treffer <- dfm_select(text_matrix, pattern = sentiws_lexikon)
+topfeatures(sentiws_treffer, 20)
+```
+
+Der häufigste "negative" Treffer ist das Wort "ende". Ist das plausibel? Um das zu beurteilen, müssen wir uns anschauen, in welchem Zusammenhang das Wort in unseren Texten vorkommt. Dafür gibt es in quanteda den Befehl `kwic()` (keywords in context). Er zeigt jede Fundstelle eines Wortes zusammen mit den umliegenden Wörtern an, `window = 5` legt fest, wie viele Wörter links und rechts angezeigt werden:
+
+```{r}
+kwic(text_tokens, pattern = "ende", window = 5)
+```
+
+Hier wird schnell klar: "Ende" wird in unseren Texten meist ganz neutral verwendet ("am Ende", "Ende des Vorwahlkampfs"). Als Indikator für Negativität taugt es hier kaum. Genauso lohnt sich ein Blick auf Wörter wie "knapp", "alt" oder "Konkurrenz", die in der Wahlkampfberichterstattung oft schlicht beschreibend gemeint sind. Solche Prüfungen sind ein zentraler Teil der Validierung. Je nach Ergebnis kann man einzelne Wörter aus dem Lexikon entfernen oder das Lexikon insgesamt in Frage stellen.
+
+Ein weiterer wichtiger Schritt ist der Vergleich mit einer manuellen Codierung: Stimmen die Ergebnisse des Lexikons mit dem überein, was menschliche Codiererinnen in denselben Texten erkennen? Das schauen wir uns in einer der kommenden Sitzungen genauer an.
+
+**Übung (in RStudio):** Entfernen Sie das Wort "Ende" aus der SentiWS-Liste und berechnen Sie die mittlere Negativität je Medienhaus neu. Wie stark ändert sich das Ergebnis?
+
+::: {.callout-tip collapse="true"}
+## Lösung
+
+Mit `setdiff()` lassen sich Wörter aus der Liste entfernen. Danach wiederholen wir die Schritte von oben mit der bereinigten Liste:
+
+```{r}
+neg_words_bereinigt <- setdiff(neg_words, "Ende")
+sentiws_bereinigt <- dictionary(list(negativ = neg_words_bereinigt))
+ergebnis_bereinigt <- dfm_lookup(text_anteile, dictionary = sentiws_bereinigt)
+ergebnis_bereinigt_df <- convert(ergebnis_bereinigt, to = "data.frame")
+data <- mutate(data, negativ_bereinigt = ergebnis_bereinigt_df$negativ * 100)
+data %>% group_by(outlet) %>% describe(negativ_bereinigt)
+```
+
+Die Werte sinken für alle Medienhäuser leicht (um etwa 0,1 Prozentpunkte), die Reihenfolge bleibt aber gleich. Ein einzelnes Wort ändert das Gesamtbild hier also kaum. Das muss aber nicht immer so sein, gerade wenn ein problematisches Wort in Ihren Daten sehr häufig vorkommt.
+:::
+
+## Eine Entscheidungsregel festlegen
+
+Bisher haben wir für jeden Text einen Anteil negativer Wörter. Oft möchte man aber am Ende sagen können, ob ein Text als negativ gilt oder nicht. Dafür braucht es die eingangs erwähnte Entscheidungsregel. Wir legen hier beispielhaft fest: Ein Text gilt als negativ, wenn mehr als 3 % seiner Wörter negativ sind. Mit `mutate()` legen wir dafür eine neue Spalte an, in der für jeden Text `TRUE` (negativ) oder `FALSE` (nicht negativ) steht, und werten sie mit tidycomm aus:
+
+```{r}
+data <- mutate(data, negativer_text = negativ_sentiws > 3)
+tab_frequencies(data, negativer_text)
+crosstab(data, outlet, negativer_text)
+```
+
+Vier der 15 Texte gelten nach unserer Regel als negativ, davon alle drei Texte der Tagesschau. Wichtig: Der Schwellenwert von 3 % ist hier willkürlich gewählt. Ein anderer Schwellenwert würde zu anderen Ergebnissen führen. In einem echten Projekt muss diese Entscheidung theoretisch begründet werden, und idealerweise prüft man, ob sich die Ergebnisse bei einem anderen, ebenfalls plausiblen Schwellenwert stark verändern.
+
+## Gewichtete Lexika
+
+Unser Ansatz hatte bisher eine wichtige Einschränkung. Fällt sie Ihnen auf? Ein Hinweis kann der Blick in die Rohdaten liefern, also in die Spalte "gewicht" in `neg`.
+
+Wir haben bisher alle Wörter gleich behandelt. Ein Wort wie "Stornierung" oder "Melodrama", das nur eine sehr leichte negative Tendenz hat, wurde gleich behandelt wie ein Wort wie "Streit" oder "Hölle", also Wörter mit stark negativer Tendenz:
+
+```{r}
+filter(neg, wort %in% c("Stornierung", "Melodrama", "Ende", "Hölle", "Streit"))
+```
+
+SentiWS ordnet jedem Wort einen Wert auf einer Skala von -1 bis 1 zu, wobei -1 für sehr negativ und 1 für sehr positiv steht. "Stornierung" und "Melodrama" haben mit -0,005 einen Wert knapp unter null, "Streit" mit -0,66 einen deutlich negativen. Auf die Art und Weise, wie wir das Lexikon oben erzeugt haben, haben wir diese Zusatzinformation verloren. Man könnte diese Information auch einbeziehen und würde damit möglicherweise ein nuancierteres Bild erhalten, wenn sehr negative Wörter ein höheres Gewicht bekommen. Ob das nötig ist, muss je nach Fall entschieden werden.
+
+Zudem ist die Liste sehr umfangreich und möglicherweise je nach Anwendungsgebiet zu unspezifisch, insbesondere wenn viele nicht sehr starke Wörter mitgezählt werden. Das haben wir beim Wort "Ende" (Gewicht -0,21) bereits gesehen.
+
+::: {.callout-note collapse="true"}
+## Für Fortgeschrittene: Gewichtet und ungewichtet im Vergleich
+
+Um die Gewichte zu nutzen, brauchen wir eine Tabelle, in der für jede Wortform (Grundform und Flexionen) ihr Gewicht steht. Die Flexionsformen erhalten dabei das Gewicht ihrer Grundform. Mit `separate_rows()` aus dem Paket `tidyr` bekommt jede Flexionsform eine eigene Zeile:
+
+```{r}
+#| message: false
+library(tidyr)
+neg_formen <- separate_rows(neg, formen, sep = ",")
+gewichte <- bind_rows(select(neg, wort, gewicht),
+                      select(neg_formen, wort = formen, gewicht))
+gewichte <- filter(gewichte, wort != "")
+gewichte <- mutate(gewichte, wort = str_to_lower(wort), gewicht = abs(gewicht))
+gewichte <- distinct(gewichte, wort, .keep_all = TRUE)
+```
+
+Da unsere DFM kleingeschrieben ist, schreiben wir auch die Wörter klein (`str_to_lower()`). Mit `abs()` nehmen wir den Betrag der Gewichte, damit höhere Werte für stärkere Negativität stehen. Und `distinct()` sorgt dafür, dass jede Wortform nur einmal vorkommt.
+
+Nun behalten wir in der DFM nur die negativen Wörter, multiplizieren jedes Wort mit seinem Gewicht und teilen die Summe durch die Anzahl aller Wörter des Textes:
+
+```{r}
+#| warning: false
+gewichte_vektor <- setNames(gewichte$gewicht, gewichte$wort)
+neg_matrix <- dfm_select(text_matrix, pattern = gewichte$wort, valuetype = "fixed")
+neg_gewichtet <- dfm_weight(neg_matrix, weights = gewichte_vektor)
+data <- mutate(data, negativ_gewichtet = rowSums(neg_gewichtet) / ntoken(text_matrix) * 100)
+```
+
+Jetzt können wir beide Varianten vergleichen:
+
+```{r}
+correlate(data, negativ_sentiws, negativ_gewichtet)
+data %>% group_by(outlet) %>% describe(negativ_gewichtet)
+```
+
+In unserem Beispiel hängen beide Varianten sehr eng zusammen (r = 0,94), und auch die Reihenfolge der Medienhäuser bleibt gleich. Die Werte selbst sind kleiner, weil die meisten Wörter ein Gewicht deutlich unter 1 haben. Die Gewichtung verändert hier also wenig am Gesamtbild. In anderen Daten, z.B. wenn sich Texte vor allem in der *Stärke* der verwendeten Wörter unterscheiden, kann das aber ganz anders aussehen.
+:::
+
+## Eigenes Lexikon erstellen
+
+Nun wollen wir statt einem bereits existierenden Lexikon ein eigenes erstellen. Die Grundlogik, was R betrifft, ist sehr ähnlich. Der Hauptunterschied ist, logischerweise, dass wir anstatt ein bestehendes zu nutzen, nun ein eigenes erstellen. Das ist theoretisch anspruchsvoll und bedarf grosser Sorgfalt. Sie sollten genau überlegen, ob die Wörter relevant und gut gewählt sind und ob Sie alle Nuancen bedacht haben. Idealerweise prüfen Sie das auch nochmals (Validierung im Team, mit Freunden, etc.). Was die Erstellung in R angeht, ist es denkbar einfach:
+
+```{r}
+lexikon <- dictionary(list(negativ = c(
+  "schlecht*", "problematisch*", "bedenklich*", "fragwürdig*",
+  "inakzeptabel*", "untragbar*", "verwerflich*",
+  "skandal*", "affäre", "affären",
+  "korrupt*", "korruption",
+  "illegal*", "rechtswidrig*", "verfassungswidrig*",
+  "undemokratisch*", "autoritär*",
+  "konflikt*", "krise", "krisen", "krisenhaft*",
+  "eskalation", "eskalier*",
+  "spaltung", "gespalten*", "polarisierung", "polarisier*",
+  "scheitern", "scheiterte*", "gescheitert*",
+  "versagen", "versagt*",
+  "fehlentscheidung*", "fehlschlag", "fehlschläge",
+  "blockade*", "blockier*", "stillstand",
+  "bedrohung*", "bedrohlich*", "bedroh*",
+  "gefahr*", "gefährlich*", "risiko", "risiken", "unsicher*",
+  "gewalt*", "terror*", "extremis*", "radikalisier*",
+  "misstrauen", "misstrauisch*", "vertrauensverlust",
+  "zweifel*", "kritik", "kritisch*", "vorwurf", "vorwürfe*",
+  "machtmissbrauch", "chaos", "chaotisch*",
+  "niederlage*", "angriff*", "attacke*",
+  "inflation", "rezession", "armut",
+  "katastroph*", "desaster", "debakel", "verheerend*",
+  "lüge", "lügen", "gelogen", "betrug", "betrüger*", "manipul*",
+  "hass", "wut", "wütend*", "empörung", "empört*"
+)))
+```
+
+Sie listen letztlich einfach alle Wörter auf und fügen sie mit dem Befehl `dictionary(list())` als Lexikon hinzu. Das `c()` steht dabei für *combine* und ist notwendig, damit einzelne Elemente zu einer Liste zusammengefasst werden; in dem Fall unsere lange Liste an Wörtern. Sie sehen, dass hier beide Techniken vorkommen: Manche Wörter sind mit ihren Flexionen ausgeschrieben (z.B. "krise", "krisen"), bei anderen übernimmt das \* diese Arbeit (z.B. "skandal\*" für Skandal, Skandale, skandalös, ...). Wildcards sparen Arbeit, können aber auch ungewollte Wörter erfassen. "gefahr\*" findet z.B. auch "gefahren" im Sinne von "Auto gefahren". Innerhalb von `list()` könnten Sie zudem gleichzeitig mehrere Listen anlegen, z.B. `list(negativ = c(...), positiv = c(...))`; achten Sie nur darauf, die Klammern korrekt zu setzen.
+
+Schauen wir uns das Ergebnis an.
+
+```{r}
+lexikon
+```
+
+Anschliessend können wir unser Lexikon direkt auf unsere Texte anwenden - genau wie zuvor. Auch hier verwenden wir direkt die relativen Anteile und fügen das Ergebnis unserem Datensatz hinzu:
+
+```{r}
+eigen_ergebnis <- dfm_lookup(text_anteile, dictionary = lexikon)
+eigen_df <- convert(eigen_ergebnis, to = "data.frame")
+data <- mutate(data, negativ_eigen = eigen_df$negativ * 100)
+```
+
+Da beide Analysen dasselbe messen sollen, nämlich die Negativität der Texte, sollten sie auch eng zusammenhängen. Das prüfen wir mit einer Korrelation, die wir mit `visualize()` auch direkt grafisch darstellen können:
+
+```{r}
+correlate(data, negativ_sentiws, negativ_eigen)
+```
+
+```{r}
+#| fig-height: 4
+correlate(data, negativ_sentiws, negativ_eigen) %>% visualize()
+```
+
+Wir haben eine positive Korrelation, die allerdings moderat bzw. mittelmässig ist (r = 0,48) und bei unseren wenigen Texten auch nicht signifikant. Was sagt uns das nun, welche Analyse war die richtige(re)? Auf welche Analyse würden wir uns nun verlassen?
+
+Wir müssen uns sicher sein können, dass wir eine valide Analyse durchführen, denn auf unserer Analyse fusst die ganze Interpretation der Ergebnisse. Je nach Analyse kann diese unterschiedlich ausfallen:
+
+```{r}
+data %>% group_by(outlet) %>% describe(negativ_eigen)
+```
+
+Die Reihenfolge der Medienhäuser ist dieselbe wie mit SentiWS, das Bild ist aber ein anderes: Mit SentiWS stach die Tagesschau deutlich heraus, mit dem eigenen Lexikon liegen Tagesschau, Zeit Online und Handelsblatt nah beieinander, nur Spiegel Online fällt ab. Wer nur eine der beiden Analysen kennt, würde also zu unterschiedlichen Schlussfolgerungen kommen.
+
+### Was passiert mit einer kürzeren Liste?
+
+Unser eigenes Lexikon umfasst gut 80 Einträge. Wie wichtig dieser Umfang ist, sehen wir, wenn wir zum Vergleich ein deutlich kürzeres Lexikon erstellen. Es enthält nur zehn Einträge, die einem spontan zum Thema Negativität einfallen würden:
+
+```{r}
+lexikon_kurz <- dictionary(list(negativ = c(
+  "schlecht*", "skandal*", "krise", "krisen", "gefahr*",
+  "gefährlich*", "gewalt*", "terror*", "katastroph*", "chaos"
+)))
+
+kurz_ergebnis <- dfm_lookup(text_anteile, dictionary = lexikon_kurz)
+kurz_df <- convert(kurz_ergebnis, to = "data.frame")
+data <- mutate(data, negativ_kurz = kurz_df$negativ * 100)
+```
+
+Schauen wir uns die Ergebnisse beider Lexika für jeden Text nebeneinander an:
+
+```{r}
+select(data, nr, outlet, negativ_eigen, negativ_kurz)
+```
+
+Mit dem kurzen Lexikon wird in 9 der 15 Texte kein einziges negatives Wort gefunden. Mit dem längeren Lexikon ist das nur bei drei Texten der Fall. Besonders deutlich sind die Texte der Tagesschau: Mit dem längeren Lexikon gehören sie zu den negativsten, mit dem kurzen Lexikon gilt keiner von ihnen als negativ. Entsprechend fällt auch der Vergleich der Medienhäuser ganz anders aus:
+
+```{r}
+data %>% group_by(outlet) %>% describe(negativ_kurz)
+correlate(data, negativ_eigen, negativ_kurz)
+```
+
+Die Tagesschau, mit dem längeren Lexikon noch das negativste Medium, landet mit dem kurzen Lexikon auf dem letzten Platz. Die übrigen drei Medienhäuser liegen fast gleichauf. Und die beiden eigenen Lexika hängen mit r = 0,47 nur mässig zusammen, obwohl alle zehn Einträge des kurzen Lexikons auch im längeren enthalten sind. Das liegt daran, dass bei wenigen Einträgen jeder einzelne Treffer stark ins Gewicht fällt. Ob ein Text zufällig das Wort "Krise" enthält oder nicht, entscheidet dann schon über seine Einordnung.
+
+**Die Lehre daraus:** Die Ergebnisse einer lexikonbasierten Analyse hängen stark davon ab, welche und wie viele Wörter im Lexikon stehen. Ein zu kurzes Lexikon übersieht viele relevante Textstellen und macht die Ergebnisse vom Zufall einzelner Wörter abhängig. Nehmen Sie sich für die Erstellung Ihres Lexikons daher Zeit, begründen Sie Ihre Auswahl und prüfen Sie die Treffer.
+
+**Übung (in RStudio):** Prüfen Sie mit `topfeatures()` und `kwic()`, welche Wörter aus dem eigenen Lexikon am häufigsten gefunden wurden und in welchem Zusammenhang die Wörter "kritik" und "gewalt\*" vorkommen. Sind das gute Indikatoren für Negativität?
+
+::: {.callout-tip collapse="true"}
+## Lösung
+
+```{r}
+eigen_treffer <- dfm_select(text_matrix, pattern = lexikon)
+topfeatures(eigen_treffer, 10)
+kwic(text_tokens, pattern = "kritik", window = 5)
+kwic(text_tokens, pattern = "gewalt*", window = 5)
+```
+
+"Kritik" kommt vor allem in Beschreibungen vor, wer wen kritisiert ("Haleys Kritik an Trump"). Ob das die Negativität des *Textes* ausmacht oder nur über einen Konflikt berichtet, ist eine Frage der Definition und sollte im Codebuch geklärt werden. Bei "gewalttätig" zeigt sich ein klassisches Problem von Lexika: Im Text steht, dass Einwanderer ohne Papiere *weniger* gewalttätig sind als US-Amerikaner. Die Aussage ist also eher eine Entkräftung, wird vom Lexikon aber trotzdem als negativ gezählt. Ähnlich bei "Niederlage", das in der Wahlkampfberichterstattung meist schlicht ein Ergebnis beschreibt.
+:::
+
+::: {.callout-note collapse="true"}
+## Für Fortgeschrittene: Mehrwortausdrücke
+
+Manche Begriffe bestehen aus mehreren Wörtern, z.B. "künstliche Intelligenz", "South Carolina" oder "Super Tuesday". Auch solche Mehrwortausdrücke lassen sich in ein Lexikon aufnehmen, indem man sie einfach mit Leerzeichen schreibt:
+
+```{r}
+orte <- dictionary(list(orte = c("south carolina", "new hampshire", "super tuesday")))
+```
+
+Mit `dfm_lookup()` funktioniert das allerdings nicht, denn in einer DFM ist die Reihenfolge der Wörter nicht mehr gespeichert. Sie zählt nur, wie oft jedes einzelne Wort vorkommt ("south" und "carolina" getrennt). Es wird also nichts gefunden:
+
+```{r}
+dfm_lookup(text_matrix, dictionary = orte)
+```
+
+Stattdessen wendet man das Lexikon auf die Tokens an, in denen die Reihenfolge noch erhalten ist. Das geht mit `tokens_lookup()`. Das Ergebnis wandeln wir anschliessend wie gewohnt in eine DFM um:
+
+```{r}
+orte_tokens <- tokens_lookup(text_tokens, dictionary = orte)
+dfm(orte_tokens)
+```
+
+Für Ihre eigenen Projekte ist das besonders relevant, wenn zentrale Begriffe aus mehreren Wörtern bestehen, wie eben "künstliche Intelligenz" oder "generative KI". Im Lexikon lassen sich Mehrwortausdrücke und einzelne Wörter (auch mit Wildcards) problemlos mischen, z.B. `c("künstliche intelligenz", "ki", "chatgpt*")`.
+:::

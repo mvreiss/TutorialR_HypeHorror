@@ -21,6 +21,7 @@ website:
       - texte-filtern.qmd
       - deskriptive-statistik.qmd
       - grafiken.qmd
+      - lexikonbasierte-analyse.qmd
 
 format:
   live-html:
