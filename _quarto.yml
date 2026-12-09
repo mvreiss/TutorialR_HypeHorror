@@ -39,6 +39,7 @@ webr:
   packages:
     - dplyr
     - stringr
+    - tidyr
   cell-options:
     autorun: true
   resources:

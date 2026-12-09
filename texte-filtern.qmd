@@ -227,3 +227,102 @@ Halten Sie Ihre Entscheidungen im Script mit Kommentaren fest. So können Sie un
 
 Wenn Sie mit Ihrem Filter zufrieden sind, weisen Sie das Ergebnis einem neuen Objekt zu und arbeiten in den folgenden Schritten mit diesem gefilterten Datensatz weiter.
 
+## (NEU 09.12.26) Texte in Absätze teilen
+
+Bisher haben Sie immer ganze Artikel durchsucht. Oft interessiert aber nur die Stelle, an der ein Begriff vorkommt, z.B. weil ein langer Artikel KI nur in einem einzigen Absatz erwähnt. Dann ist es sinnvoll, die Texte in Absätze zu teilen. Jeder Absatz bekommt eine eindeutige Kennung, damit Sie später immer wissen, aus welchem Artikel und von welcher Stelle er stammt.
+
+Absätze sind im Text durch Zeilenumbrüche getrennt. Ein Zeilenumbruch heisst in R `"\n"` (n für *new line*). Zum Teilen verwenden wir den Befehl `separate_longer_delim()` aus dem Paket `tidyr`. Er macht aus jedem Absatz eine eigene Zeile, die übrigen Spalten (hier `nr` und `outlet`) werden dabei für jeden Absatz übernommen:
+
+```{webr}
+library(tidyr)
+absaetze <- select(data, nr, outlet, text)
+absaetze <- separate_longer_delim(absaetze, text, delim = "\n")
+nrow(absaetze)
+```
+
+Aus 15 Artikeln werden 384 Zeilen. Darunter sind aber viele leere Zeilen, z.B. wo zwischen zwei Absätzen eine Leerzeile steht. Diese entfernen wir: Zuerst löscht `str_trim()` Leerzeichen am Anfang und Ende jedes Absatzes, dann behalten wir nur Zeilen, die nicht leer sind (`!=` bedeutet "ungleich"):
+
+```{webr}
+absaetze <- mutate(absaetze, text = str_trim(text))
+absaetze <- filter(absaetze, text != "")
+nrow(absaetze)
+```
+
+Jetzt bleiben 210 Absätze übrig. Zum Schluss nummerieren wir die Absätze innerhalb jedes Artikels durch und bauen daraus die Kennung:
+
+```{webr}
+absaetze <- absaetze %>% group_by(nr) %>% mutate(absatz = row_number()) %>% ungroup()
+absaetze <- mutate(absaetze, abschnitt_id = sprintf("%s_%03d", nr, absatz))
+absaetze
+```
+
+`row_number()` zählt die Zeilen durch. Wegen `group_by(nr)` beginnt die Zählung bei jedem Artikel wieder bei 1. `sprintf()` setzt die Kennung zusammen: `%s` ist ein Platzhalter für die Artikelnummer, dann folgt ein Unterstrich, und `%03d` steht für die Absatznummer, immer dreistellig mit führenden Nullen. Der dritte Absatz von Artikel 7 heisst also `7_003`. Die führenden Nullen sorgen dafür, dass die Kennungen z.B. in Excel richtig sortiert werden (sonst käme `7_10` vor `7_2`).
+
+Mit dem neuen Datensatz können Sie genauso filtern wie bisher, nur eben auf Ebene der Absätze. Hier sehen Sie, wie viele Absätze pro Artikel Nikki Haley erwähnen:
+
+```{webr}
+haley <- filter(absaetze, str_detect(text, "Haley"))
+count(haley, nr)
+```
+
+Ein paar Hinweise für Ihre eigenen Daten:
+
+-   Ersetzen Sie die Spaltennamen durch die Ihres Datensatzes, also `id`, `media` und `body` statt `nr`, `outlet` und `text`. Der Rest bleibt gleich. Es spielt auch keine Rolle, ob Absätze durch einen oder zwei Zeilenumbrüche getrennt sind, die leeren Zeilen werden ja ohnehin entfernt.
+-   Dreistellige Kennungen reichen bis 999 Absätze pro Artikel. Prüfen Sie mit `max(absaetze$absatz)`, ob das genügt. Bei sehr langen Texten (z.B. Leserbrief-Sammlungen oder Liveticker) kann es mehr geben. Dann schreiben Sie `%04d` statt `%03d`.
+-   Texte ohne Zeilenumbrüche bleiben ein einziger Absatz mit der Endung `_001`.
+-   Auch Zwischenüberschriften, Listenpunkte oder einzelne Fragen in Interviews werden zu eigenen Absätzen, manchmal auch Reste wie "Related:". Löschen Sie kurze Absätze trotzdem nicht pauschal, denn auch "Ist das so?" kann in einem Interview ein relevanter Absatz sein.
+
+**Übung:** Finden Sie alle Absätze, in denen ein Wort vorkommt, das mit "Gaza" beginnt, und lassen Sie sich deren Kennungen anzeigen.
+
+```{webr}
+#| exercise: ex_absaetze
+#| autorun: false
+gaza <- filter(absaetze, ______)
+gaza$abschnitt_id
+```
+
+::: {.hint exercise="ex_absaetze"}
+Gehen Sie vor wie bei den ganzen Artikeln, nur mit `absaetze` statt `data`. Damit auch "Gazastreifen" gefunden wird, brauchen Sie nur eine Wortgrenze am Anfang: `"\\bGaza"`.
+:::
+
+::: {.solution exercise="ex_absaetze"}
+``` r
+gaza <- filter(absaetze, str_detect(text, "\\bGaza"))
+gaza$abschnitt_id
+```
+:::
+
+```{webr}
+#| exercise: ex_absaetze
+#| check: true
+loesung <- filter(absaetze, str_detect(text, "\\bGaza"))
+if (is.character(.result) && identical(sort(.result), sort(loesung$abschnitt_id))) {
+  list(correct = TRUE, message = "Richtig! Acht Absätze aus fünf Artikeln erwähnen Gaza.")
+} else {
+  list(correct = FALSE, message = "Noch nicht ganz. Es sollten acht Kennungen herauskommen. Haben Sie absaetze statt data verwendet?")
+}
+```
+
+::: {.callout-note collapse="true"}
+## Für Fortgeschrittene: Absätze in Sätze teilen
+
+Mit demselben Befehl können Sie die Absätze weiter in Sätze teilen. Statt an Zeilenumbrüchen trennen Sie dann nach einem Punkt, Ausrufe- oder Fragezeichen, auf das ein Leerzeichen folgt. Das geht mit einem regulären Ausdruck: `(?<=[.!?])` bedeutet "direkt nach `.`, `!` oder `?`", `\\s+` bedeutet "ein oder mehrere Leerzeichen". Weil wir von den Absätzen ausgehen, enthält die Kennung beides, also z.B. `7_003_02` für den zweiten Satz im dritten Absatz von Artikel 7:
+
+```{webr}
+#| autorun: false
+saetze <- separate_longer_delim(absaetze, text, delim = regex("(?<=[.!?])\\s+"))
+saetze <- saetze %>% group_by(abschnitt_id) %>% mutate(satz = row_number()) %>% ungroup()
+saetze <- mutate(saetze, satz_id = sprintf("%s_%02d", abschnitt_id, satz))
+nrow(saetze)
+```
+
+Diese einfache Regel hat aber Grenzen: Ein Punkt beendet nicht immer einen Satz. Bei Abkürzungen ("z.B. ", "Dr. ") und Datumsangaben ("am 5. März") wird fälschlich getrennt. Das sehen Sie, wenn Sie nach "Sätzen" suchen, die auf eine Zahl mit Punkt enden. Die meisten davon sind abgeschnittene Datumsangaben:
+
+```{webr}
+#| autorun: false
+falsch <- filter(saetze, str_detect(text, "\\d\\.$"))
+falsch$text
+```
+
+Für eine saubere Satztrennung gibt es spezialisierte Werkzeuge, z.B. `corpus_reshape(..., to = "sentences")` aus dem Paket `quanteda`, das wir im Kapitel zu lexikonbasierten Analysen verwenden. Prüfen Sie aber auch dort stichprobenartig, ob die Trennung passt.
+:::
