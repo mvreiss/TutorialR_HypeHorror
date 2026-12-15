@@ -161,7 +161,7 @@ select(zeilen, nr, pics)
 
 ## (NEU 15.12.26) Zufällige Stichproben ziehen
 
-Oft wollen Sie nicht mit allen Texten arbeiten, sondern mit einer zufälligen Auswahl. Das ist zum Beispiel nötig, wenn Sie Texte manuell codieren, einen Reliabilitätstest machen oder prüfen wollen, ob Ihr Suchfilter die richtigen Texte findet (siehe [Texte filtern](texte-filtern.qmd)). Eine zufällige Stichprobe ziehen Sie mit `slice_sample()`. Mit `n` geben Sie an, wie viele Zeilen Sie haben möchten:
+Oft wollen Sie nicht mit allen Texten arbeiten, sondern mit einer zufälligen Auswahl. Das ist zum Beispiel nötig, wenn Sie Texte manuell codieren, einen Reliabilitätstest machen oder prüfen wollen, ob Ihr Suchfilter die richtigen Texte findet (siehe [Texte filtern](texte-filtern.qmd)). Eine zufällige Stichprobe ziehen Sie mit `slice_sample()`. Mit `n` geben Sie an, wie viele Zeilen Sie haben möchten (Erinnerung, Sie wollen pro Person in der Gruppe mind. 100 Texte):
 
 ```{webr}
 stichprobe <- slice_sample(data_kurz, n = 5)
@@ -260,7 +260,7 @@ Welche Variante passt, hängt von Ihrer Forschungsfrage ab: Wollen Sie Aussagen 
 
 ## (NEU 15.12.26) Daten exportieren
 
-Wenn Sie Ihre Daten gefiltert oder eine Stichprobe gezogen haben, wollen Sie das Ergebnis meist speichern, z.B. um es an andere weiterzugeben oder um die Texte manuell zu codieren. Im Browser ist das nicht möglich, die folgenden Befehle führen Sie daher in RStudio aus.
+Wenn Sie Ihre Daten gefiltert oder eine Stichprobe gezogen haben, wollen Sie das Ergebnis meist speichern, z.B. um es an andere weiterzugeben oder um die Texte manuell zu codieren (dafür brauchen Sie es).
 
 R speichert Dateien im sogenannten Arbeitsverzeichnis. Welcher Ordner das gerade ist, zeigt Ihnen `getwd()`. Wenn Sie in einem RStudio-Projekt arbeiten, ist es der Projektordner.
 
@@ -281,14 +281,12 @@ zu_lang <- filter(stichprobe, str_length(text) > 32767)
 nrow(zu_lang)
 ```
 
-Ist das Ergebnis grösser als 0, sollten Sie diese Texte gesondert behandeln, z.B. weglassen oder in Absätze teilen.
-
-Wenn Sie in R weiterarbeiten möchten, ist das R-eigene Format `.rds` am besten. Es speichert die Daten genau so, wie sie sind, inklusive aller Datentypen, und kennt keine Längengrenze. Eingelesen wird die Datei später mit `readRDS()`:
+Ist das Ergebnis grösser als 0, sollten Sie diese Texte gesondert behandeln, z.B. weglassen. Zum Weglassen behalten Sie mit `filter()` nur die Texte, die höchstens 32.767 Zeichen lang sind, und speichern dann diesen neuen, gefilterten Datensatz:
 
 ```{r}
 #| eval: false
-saveRDS(stichprobe, "stichprobe.rds")
-stichprobe <- readRDS("stichprobe.rds")
+stichprobe_excel <- filter(stichprobe, str_length(text) <= 32767)
+write_xlsx(stichprobe_excel, "stichprobe.xlsx")
 ```
 
 **Übung (in RStudio):** Ziehen Sie mit dem Startwert `2026` aus jedem Medium zwei Artikel aus dem vollständigen Datensatz `data` (also mit Texten) und speichern Sie die Stichprobe als Excel-Datei mit dem Namen `stichprobe_codierung.xlsx`. Öffnen Sie die Datei anschliessend in Excel.
@@ -319,5 +317,5 @@ writeLines(stichprobe$ausgabe, "stichprobe.txt", useBytes = TRUE)
 
 Öffnen Sie die Datei in Word über *Datei → Öffnen*. Falls Word fragt, wie die Datei codiert ist, wählen Sie "Unicode (UTF-8)", sonst werden Umlaute falsch angezeigt. Speichern Sie das Dokument dann als `.docx`. Die Absätze der Texte bleiben erhalten.
 
-Wichtig ist, dass die Kennung (hier `nr`, bei Absätzen `abschnitt_id`) im Dokument steht. Nur so können Sie Ihre Codierungen später wieder dem richtigen Text zuordnen.
+**Wichtig** ist, dass die Kennung (hier `nr`, bei Absätzen `abschnitt_id`) im Dokument steht. Nur so können Sie Ihre Codierungen später wieder dem richtigen Text zuordnen.
 :::
