@@ -159,3 +159,165 @@ select(zeilen, nr, pics)
 ```
 :::
 
+## (NEU 15.12.26) Zufällige Stichproben ziehen
+
+Oft wollen Sie nicht mit allen Texten arbeiten, sondern mit einer zufälligen Auswahl. Das ist zum Beispiel nötig, wenn Sie Texte manuell codieren, einen Reliabilitätstest machen oder prüfen wollen, ob Ihr Suchfilter die richtigen Texte findet (siehe [Texte filtern](texte-filtern.qmd)). Eine zufällige Stichprobe ziehen Sie mit `slice_sample()`. Mit `n` geben Sie an, wie viele Zeilen Sie haben möchten:
+
+```{webr}
+stichprobe <- slice_sample(data_kurz, n = 5)
+stichprobe
+```
+
+Führen Sie den Code mehrmals aus. Sie bekommen jedes Mal andere Artikel, denn die Auswahl ist ja zufällig. Für Ihre Arbeit ist das ein Problem: Sie selbst, Ihre Kommiliton\*innen oder die Gutachter\*innen sollen später genau dieselbe Stichprobe erhalten können. Deshalb legen Sie vor dem Ziehen mit `set.seed()` einen Startwert für den Zufall fest. Die Zahl in der Klammer ist beliebig, wichtig ist nur, dass Sie immer dieselbe verwenden:
+
+```{webr}
+set.seed(123)
+stichprobe <- slice_sample(data_kurz, n = 5)
+stichprobe
+```
+
+Jetzt erhalten Sie bei jedem Ausführen dieselben fünf Artikel. Wichtig: `set.seed()` muss *direkt vor* dem Ziehen stehen und jedes Mal mit ausgeführt werden.
+
+Statt einer festen Anzahl können Sie auch einen Anteil angeben, z.B. `slice_sample(data_kurz, prop = 0.2)` für 20 % der Artikel.
+
+Bei einer einfachen Zufallsstichprobe kann es passieren, dass ein Medium zufällig gar nicht oder sehr oft vorkommt. Wenn Sie aus jedem Medium gleich viele Artikel haben möchten, ziehen Sie eine *geschichtete* Stichprobe. Dafür gruppieren Sie vorher mit `group_by()`, dann wird innerhalb jeder Gruppe gezogen. Mit `count()` prüfen Sie anschliessend, ob es geklappt hat:
+
+```{webr}
+set.seed(123)
+stichprobe <- data_kurz %>% group_by(outlet) %>% slice_sample(n = 2) %>% ungroup()
+count(stichprobe, outlet)
+```
+
+**Übung:** Ziehen Sie mit dem Startwert `42` aus jedem Medium genau einen Artikel und lassen Sie sich die Nummern (`nr`) der gezogenen Artikel anzeigen.
+
+```{webr}
+#| exercise: ex_stichprobe
+#| autorun: false
+set.seed(______)
+stichprobe <- ______
+stichprobe$nr
+```
+
+::: {.hint exercise="ex_stichprobe"}
+Gehen Sie vor wie bei der geschichteten Stichprobe oben, nur mit `n = 1`.
+:::
+
+::: {.solution exercise="ex_stichprobe"}
+``` r
+set.seed(42)
+stichprobe <- data_kurz %>% group_by(outlet) %>% slice_sample(n = 1) %>% ungroup()
+stichprobe$nr
+```
+:::
+
+```{webr}
+#| exercise: ex_stichprobe
+#| check: true
+set.seed(42)
+loesung <- data_kurz %>% group_by(outlet) %>% slice_sample(n = 1) %>% ungroup()
+if (is.numeric(.result) && identical(sort(.result), sort(loesung$nr))) {
+  list(correct = TRUE, message = "Richtig! Vier Artikel, einer pro Medium.")
+} else {
+  list(correct = FALSE, message = "Noch nicht ganz. Es sollten vier Nummern herauskommen. Haben Sie set.seed(42) verwendet und vorher nach outlet gruppiert?")
+}
+```
+
+::: {.callout-note collapse="true"}
+## Für Fortgeschrittene: Stichproben von Absätzen
+
+```{webr}
+#| include: false
+library(tidyr)
+absaetze <- select(data, nr, outlet, text)
+absaetze <- separate_longer_delim(absaetze, text, delim = "\n")
+absaetze <- mutate(absaetze, text = str_trim(text))
+absaetze <- filter(absaetze, text != "")
+absaetze <- absaetze %>% group_by(nr) %>% mutate(absatz = row_number()) %>% ungroup()
+absaetze <- mutate(absaetze, abschnitt_id = sprintf("%s_%03d", nr, absatz))
+```
+
+Wenn Sie Ihre Texte in Absätze geteilt haben (siehe [Texte filtern](texte-filtern.qmd), Abschnitt "Texte in Absätze teilen"), gibt es zwei Möglichkeiten, eine Stichprobe zu ziehen. Hier im Browser ist der Datensatz `absaetze` dafür bereits angelegt.
+
+Sie können einzelne Absätze zufällig ziehen. Dann stammen die Absätze meist aus vielen verschiedenen Artikeln, oft nur einer oder zwei pro Artikel:
+
+```{webr}
+set.seed(123)
+absatz_stichprobe <- slice_sample(absaetze, n = 10)
+count(absatz_stichprobe, nr)
+```
+
+Oder Sie ziehen zuerst Artikel und nehmen dann alle Absätze dieser Artikel. Das ist sinnvoll, wenn die Codierenden den Zusammenhang innerhalb eines Artikels brauchen:
+
+```{webr}
+set.seed(123)
+artikel <- slice_sample(data_kurz, n = 3)
+artikel_absaetze <- filter(absaetze, nr %in% artikel$nr)
+count(artikel_absaetze, nr)
+```
+
+Welche Variante passt, hängt von Ihrer Forschungsfrage ab: Wollen Sie Aussagen über Absätze machen oder über ganze Artikel?
+:::
+
+## (NEU 15.12.26) Daten exportieren
+
+Wenn Sie Ihre Daten gefiltert oder eine Stichprobe gezogen haben, wollen Sie das Ergebnis meist speichern, z.B. um es an andere weiterzugeben oder um die Texte manuell zu codieren. Im Browser ist das nicht möglich, die folgenden Befehle führen Sie daher in RStudio aus.
+
+R speichert Dateien im sogenannten Arbeitsverzeichnis. Welcher Ordner das gerade ist, zeigt Ihnen `getwd()`. Wenn Sie in einem RStudio-Projekt arbeiten, ist es der Projektordner.
+
+Für Excel-Dateien verwenden wir den Befehl `write_xlsx()` aus dem Paket `writexl`. Zuerst kommt der Datensatz, dann der Dateiname:
+
+```{r}
+#| eval: false
+install.packages("writexl") # nur beim ersten Mal nötig
+library(writexl)
+write_xlsx(stichprobe, "stichprobe.xlsx")
+```
+
+Beachten Sie dabei eine Grenze von Excel: Eine Zelle darf höchstens 32.767 Zeichen enthalten. Das klingt viel, sehr lange Texte (z.B. Sammlungen von Leserbriefen) können aber darüber liegen. `write_xlsx()` bricht dann mit einer Fehlermeldung ab. Prüfen Sie daher vorher mit `str_length()`, ob Texte zu lang sind:
+
+```{r}
+#| eval: false
+zu_lang <- filter(stichprobe, str_length(text) > 32767)
+nrow(zu_lang)
+```
+
+Ist das Ergebnis grösser als 0, sollten Sie diese Texte gesondert behandeln, z.B. weglassen oder in Absätze teilen.
+
+Wenn Sie in R weiterarbeiten möchten, ist das R-eigene Format `.rds` am besten. Es speichert die Daten genau so, wie sie sind, inklusive aller Datentypen, und kennt keine Längengrenze. Eingelesen wird die Datei später mit `readRDS()`:
+
+```{r}
+#| eval: false
+saveRDS(stichprobe, "stichprobe.rds")
+stichprobe <- readRDS("stichprobe.rds")
+```
+
+**Übung (in RStudio):** Ziehen Sie mit dem Startwert `2026` aus jedem Medium zwei Artikel aus dem vollständigen Datensatz `data` (also mit Texten) und speichern Sie die Stichprobe als Excel-Datei mit dem Namen `stichprobe_codierung.xlsx`. Öffnen Sie die Datei anschliessend in Excel.
+
+::: {.callout-tip collapse="true"}
+## Lösung
+
+```{r}
+#| eval: false
+set.seed(2026)
+stichprobe <- data %>% group_by(outlet) %>% slice_sample(n = 2) %>% ungroup()
+write_xlsx(stichprobe, "stichprobe_codierung.xlsx")
+```
+:::
+
+::: {.callout-note collapse="true"}
+## Für Fortgeschrittene: Texte für die Codierung in Word
+
+Lange Texte lassen sich in Excel-Zellen nur mühsam lesen. Zum Codieren ist es oft angenehmer, die Texte untereinander in einem Word-Dokument zu haben. Am einfachsten geht das über eine Textdatei. Zuerst bauen Sie mit `paste0()` für jeden Artikel einen Block aus einer Trennzeile mit der Artikelnummer und dem Text (`"\n"` ist ein Zeilenumbruch). Dann schreibt `writeLines()` alle Blöcke untereinander in eine Datei:
+
+```{r}
+#| eval: false
+stichprobe <- mutate(stichprobe, ausgabe = paste0("===== Artikel ", nr, " =====\n\n", text, "\n\n"))
+writeLines(stichprobe$ausgabe, "stichprobe.txt", useBytes = TRUE)
+```
+
+`useBytes = TRUE` sorgt dafür, dass Umlaute und Sonderzeichen unverändert in die Datei geschrieben werden, auch auf älteren Windows-Rechnern.
+
+Öffnen Sie die Datei in Word über *Datei → Öffnen*. Falls Word fragt, wie die Datei codiert ist, wählen Sie "Unicode (UTF-8)", sonst werden Umlaute falsch angezeigt. Speichern Sie das Dokument dann als `.docx`. Die Absätze der Texte bleiben erhalten.
+
+Wichtig ist, dass die Kennung (hier `nr`, bei Absätzen `abschnitt_id`) im Dokument steht. Nur so können Sie Ihre Codierungen später wieder dem richtigen Text zuordnen.
+:::
