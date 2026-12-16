@@ -47,6 +47,13 @@ data$outlet
 data$article_type
 ```
 
+Mit `$` können Sie auch doppelte Artikel finden und entfernen. Dafür nutzen Sie einen eindeutigen Identifikator, also eine Spalte, die jeden Artikel genau einmal kennzeichnet (bei uns "nr"): Kommt eine Nummer mehrfach vor, ist der Artikel doppelt im Datensatz, und mit `!duplicated()` behalten Sie nur sein erstes Vorkommen.
+
+```{webr}
+sum(duplicated(data$nr)) # Wie viele Artikelnummern kommen mehrfach vor?
+data <- data[!duplicated(data$nr), ] # Nur das erste Vorkommen jeder Nummer behalten
+```
+
 ## Spalten auswählen
 
 Wenn Sie nicht nur eine, sondern mehrere Spalten auswählen wollen, verwenden Sie den Befehl `select()`. In die Klammer schreiben Sie zuerst den Datensatz und danach die Spalten, die Sie behalten wollen:
