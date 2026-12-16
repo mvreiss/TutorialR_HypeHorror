@@ -47,13 +47,6 @@ data$outlet
 data$article_type
 ```
 
-Mit `$` können Sie auch doppelte Artikel finden und entfernen. Dafür nutzen Sie einen eindeutigen Identifikator, also eine Spalte, die jeden Artikel genau einmal kennzeichnet (bei uns "nr"): Kommt eine Nummer mehrfach vor, ist der Artikel doppelt im Datensatz, und mit `!duplicated()` behalten Sie nur sein erstes Vorkommen.
-
-```{webr}
-sum(duplicated(data$nr)) # Wie viele Artikelnummern kommen mehrfach vor?
-data <- data[!duplicated(data$nr), ] # Nur das erste Vorkommen jeder Nummer behalten
-```
-
 ## Spalten auswählen
 
 Wenn Sie nicht nur eine, sondern mehrere Spalten auswählen wollen, verwenden Sie den Befehl `select()`. In die Klammer schreiben Sie zuerst den Datensatz und danach die Spalten, die Sie behalten wollen:
@@ -143,6 +136,13 @@ if (is.data.frame(.result) && identical(sort(.result$nr), sort(loesung$nr))) {
 
 Diese Filter-Operationen sind für Sie wichtig, da Sie - je nach Forschungsfrage - teils nur bestimmte Nachrichtenmedien oder nur bestimmte Jahre für Ihre Forschungsfrage brauchen.
 
+Ein häufiger Filterschritt ist das Entfernen doppelter Artikel. Dafür gibt es den Befehl `duplicated()`. Er markiert jeden Wert einer Spalte, der weiter oben schon einmal vorkam, mit `TRUE`. Mit einem `!` (= NICHT) davor kehren Sie das um, sodass `filter()` nur das erste Vorkommen behält. Wenden Sie `duplicated()` auf einen eindeutigen Identifikator an, also auf eine Spalte, die jeden Artikel genau einmal kennzeichnet (bei uns "nr"). Kommt eine Nummer mehrfach vor, ist der Artikel doppelt im Datensatz.
+
+```{webr}
+sum(duplicated(data_kurz$nr)) # Wie viele Artikelnummern kommen mehrfach vor?
+data_kurz <- filter(data_kurz, !duplicated(nr)) # Nur das erste Vorkommen jeder Nummer behalten
+```
+
 ::: {.callout-note collapse="true"}
 ## Für Fortgeschrittene: Teilmengen mit eckigen Klammern (Base R)
 
@@ -168,7 +168,7 @@ select(zeilen, nr, pics)
 
 ## (NEU 15.12.26) Zufällige Stichproben ziehen
 
-Oft wollen Sie nicht mit allen Texten arbeiten, sondern mit einer zufälligen Auswahl. Das ist zum Beispiel nötig, wenn Sie Texte manuell codieren, einen Reliabilitätstest machen oder prüfen wollen, ob Ihr Suchfilter die richtigen Texte findet (siehe [Texte filtern](texte-filtern.qmd)). Eine zufällige Stichprobe ziehen Sie mit `slice_sample()`. Mit `n` geben Sie an, wie viele Zeilen Sie haben möchten (Erinnerung, Sie wollen pro Person in der Gruppe mind. 100 Texte):
+Oft wollen Sie nicht mit allen Texten arbeiten, sondern mit einer zufälligen Auswahl. Das ist zum Beispiel nötig, wenn Sie Texte manuell codieren, einen Reliabilitätstest machen oder prüfen wollen, ob Ihr Suchfilter die richtigen Texte findet (siehe [Texte filtern](texte-filtern.qmd)). Eine zufällige Stichprobe ziehen Sie mit `slice_sample()`, wobei es meist hilfreich ist, davor Duplikate zu entfernen (siehe oben). Mit `n` geben Sie an, wie viele Zeilen Sie haben möchten (Erinnerung, Sie wollen pro Person in der Gruppe mind. 100 Texte):
 
 ```{webr}
 stichprobe <- slice_sample(data_kurz, n = 5)
